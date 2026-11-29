@@ -6,9 +6,21 @@ import { prisma } from "./prisma.js";
 import {  signSessionToken  } from "./auth/jwt.js"
 import { requireAuth , type AuthenticatedRequest} from "./auth/requireAuth.js";
 
+import cors from "cors";
+
+const allowedOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
 
 const app = express();
 const port: number = Number(process.env.PORT) || 3001;
+
+app.use(
+  cors({
+    origin: allowedOrigin,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
 
 app.use(express.json());
 
@@ -92,7 +104,7 @@ app.get("/auth/42/callback", async (req: Request, res: Response) => {
     const userData = await profileRes.json();
     const avatarUrl = userData.image?.versions?.medium ?? userData.image?.link ?? null;
     const isStaffFromFortyTwo = Boolean(userData?.["staff?"]);
-    const isDevStaff = userData.login === "pablalva";
+    const isDevStaff = userData.login === "cocacola";
     const shouldBeStaff = isStaffFromFortyTwo || isDevStaff;
 
     const savedUser = await prisma.user.upsert({
@@ -132,24 +144,16 @@ app.get("/auth/42/callback", async (req: Request, res: Response) => {
       role: isStaff ? "staff" : "user",
     });
 
-    res.status(200).json({
-      token,
-      user: {
-        id: savedUser.id,
-        intraId: savedUser.intraId,
-        login: savedUser.login,
-        email: savedUser.email,
-        avatarUrl: savedUser.avatarUrl,
-        staff: savedUser.staff,
-        accessFrom: savedUser.accessFrom,
-        accessUntil: savedUser.accessUntil,
-      },
-    });
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+    const redirectUrl = new URL(frontendUrl);
+    redirectUrl.hash = `token=${encodeURIComponent(token)}`;
+
+    res.redirect(302, redirectUrl.toString());
   } catch (err) {
     const message = err instanceof Error ? err.message : "Internal server error";
     res.status(500).json({ error: message });
   }
-});
+}); 
 
 app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const client_id = process.env.FORTYTWO_CLIENT_ID;
@@ -300,6 +304,18 @@ app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedReq
     const message = err instanceof Error ? err.message : "Internal server error";
     res.status(500).json({ error: message });
   }
+});
+app.post("/auth/logout", requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  // Si más adelante guardas el token en una cookie, límpiala aquí:
+  // res.clearCookie("token", { httpOnly: true, sameSite: "lax" });
+
+  res.status(200).json({
+    message: "Logout successful. Discard your session token on the client.",
+    user: {
+      userId: req.authUser?.userId,
+      login: req.authUser?.login,
+    },
+  });
 });
 
 
