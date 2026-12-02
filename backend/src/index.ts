@@ -104,7 +104,7 @@ app.get("/auth/42/callback", async (req: Request, res: Response) => {
     const userData = await profileRes.json();
     const avatarUrl = userData.image?.versions?.medium ?? userData.image?.link ?? null;
     const isStaffFromFortyTwo = Boolean(userData?.["staff?"]);
-    const isDevStaff = userData.login === "cocacola";
+    const isDevStaff = userData.login === "pablalva";
     const shouldBeStaff = isStaffFromFortyTwo || isDevStaff;
 
     const savedUser = await prisma.user.upsert({
@@ -254,6 +254,7 @@ app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedReq
     }
 
     const userData = await studentProfileRes.json();
+    console.log("[42 /v2/users/:login] userData:", JSON.stringify(userData, null, 2));
     const login = userData.login.trim()
     const email = typeof userData.email === "string" && userData.email.trim() ? userData.email.trim() : null;
     const avatarUrl = userData.image?.versions?.medium ?? userData.image?.link ?? null;
