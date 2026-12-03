@@ -41,7 +41,7 @@ model Piscine_user {
   coalition     String?
   coa_pts       Int?
   last_proyect  String?
-  log_time      DateTime?
+  log_time      Float?
   exam_pts      Int[]
   proyects_list String[]
   observations  Observation[] @relation("ObservationTarget")

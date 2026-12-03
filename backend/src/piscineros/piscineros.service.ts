@@ -48,6 +48,8 @@ interface FortyTwoCoalitionUser {
   } | null;
 }
 
+type FortyTwoLocationsStats = Record<string, string>;
+
 export interface SyncPiscinerosOptions {
   campusId?: number;
   poolMonth?: string;
@@ -190,6 +192,79 @@ async function fetchUserCoalitions(
   }
 }
 
+async function fetchUserLocationsStats(
+  token: string,
+  intraId: number
+): Promise<FortyTwoLocationsStats> {
+  const url = `https://api.intra.42.fr/v2/users/${intraId}/locations_stats`;
+
+  while (true) {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (res.status === 429) {
+      const retryAfter = Number(res.headers.get("Retry-After") ?? "2");
+      await sleep(retryAfter * 1000);
+      continue;
+    }
+
+    if (!res.ok) {
+      const body = await res.text();
+      throw new Error(
+        `42 locations_stats fetch failed for intraId ${intraId} (${res.status}): ${body}`
+      );
+    }
+
+    const raw = await res.json();
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return {};
+    }
+    return raw as FortyTwoLocationsStats;
+  }
+}
+
+function durationStringToSeconds(durationStr: string): number {
+  // Formato esperado: "HH:MM:SS.ffffff" o "HH:MM:SS"
+  const parts = durationStr.trim().split(":");
+  if (parts.length < 3) return 0;
+
+  const hours = Number(parts[0]);
+  const minutes = Number(parts[1]);
+  const seconds = Number(parts[2]);
+
+  if (Number.isNaN(hours) || Number.isNaN(minutes) || Number.isNaN(seconds)) {
+    return 0;
+  }
+
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+function getTodayDateKey(): string {
+  // Fecha local YYYY-MM-DD hasta el día de hoy
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function extractTotalLogHours(stats: FortyTwoLocationsStats): number {
+  const todayKey = getTodayDateKey();
+  let totalSeconds = 0;
+
+  for (const [dateKey, duration] of Object.entries(stats)) {
+    if (typeof duration !== "string") continue;
+    // Considera solo fechas hasta hoy inclusive
+    if (dateKey <= todayKey) {
+      totalSeconds += durationStringToSeconds(duration);
+    }
+  }
+
+  const totalHours = totalSeconds / 3600;
+  return Math.round(totalHours * 100) / 100;
+}
+
 function extractCoalitionInfo(coalitionsUsers: FortyTwoCoalitionUser[]): {
   coalition: string | null;
   coaPts: number | null;
@@ -308,7 +383,7 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
 
   const uniqueIntraIds = Array.from(new Set(collectedIds));
 
-  // Fase 2: consultar detalle + coaliciones de cada piscinero y hacer upsert en BD
+  // Fase 2: consultar detalle + coaliciones + locations_stats y hacer upsert en BD
   let totalSynced = 0;
 
   for (const intraId of uniqueIntraIds) {
@@ -318,6 +393,11 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
     }
 
     const coalitionsUsers = await fetchUserCoalitions(token, intraId);
+    if (detailDelayMs > 0) {
+      await sleep(detailDelayMs);
+    }
+
+    const locationsStats = await fetchUserLocationsStats(token, intraId);
 
     const login = String(fullUser.login);
     const name = (fullUser.usual_full_name || fullUser.displayname || login).trim();
@@ -331,12 +411,17 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
       typeof fullUser.correction_point === "number" ? fullUser.correction_point : null;
     const { lastProject, projectsList, examPts } = extractProjects(fullUser);
     const { coalition, coaPts } = extractCoalitionInfo(coalitionsUsers);
+    const logTimeHours = extractTotalLogHours(locationsStats);
 
     // if (shouldLogFullUser) {
     //   console.log(`[42 /v2/users/${intraId}] userData:`, JSON.stringify(fullUser, null, 2));
     //   console.log(
     //     `[42 /v2/users/${intraId}/coalitions_users]:`,
     //     JSON.stringify(coalitionsUsers, null, 2)
+    //   );
+    //   console.log(
+    //     `[42 /v2/users/${intraId}/locations_stats]:`,
+    //     JSON.stringify(locationsStats, null, 2)
     //   );
     // }
     console.log(login)
@@ -354,15 +439,14 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
       last_proyect: lastProject,
       exam_pts: examPts,
       proyects_list: projectsList,
+      // Asegúrate de tener `log_time Float?` en prisma/schema.prisma para guardar horas decimales
+      log_time: logTimeHours,
     };
 
     await prisma.piscine_user.upsert({
       where: { intraId: Number(fullUser.id) },
       update: mappedData,
-      create: {
-        ...mappedData,
-        log_time: null,
-      },
+      create: mappedData,
     });
 
     totalSynced += 1;

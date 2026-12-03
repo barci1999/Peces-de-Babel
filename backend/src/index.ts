@@ -34,6 +34,21 @@ app.get("/api/me", requireAuth, (req: AuthenticatedRequest, res: Response) => {
     user: req.authUser,
   });
 });
+app.get("/api/piscineros", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const piscineros = await prisma.piscine_user.findMany({
+      orderBy: [{ lvl: "desc" }, { login: "asc" }],
+    });
+
+    res.status(200).json({
+      total: piscineros.length,
+      data: piscineros,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Error al obtener los piscineros";
+    res.status(500).json({ error: message });
+  }
+});
 app.get("/auth/42/login",(_rew: Request,res: Response) => {
   const client_id  = process.env.FORTYTWO_CLIENT_ID;
   const redirect_uri = process.env.FORTYTWO_REDIRECT_URI
@@ -48,6 +63,131 @@ app.get("/auth/42/login",(_rew: Request,res: Response) => {
     res.redirect(302,url_intra.toString())
 }
 )
+const AVATAR_FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <rect width="48" height="48" rx="24" fill="#27272a"/>
+  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#f4f4f5" font-family="system-ui, sans-serif" font-size="16" font-weight="600">42</text>
+</svg>`;
+
+let cachedFortyTwoToken: { token: string; expiresAt: number } | null = null;
+
+async function getFortyTwoAppToken(): Promise<string | null> {
+  const now = Date.now();
+  if (cachedFortyTwoToken && now < cachedFortyTwoToken.expiresAt - 10_000) {
+    return cachedFortyTwoToken.token;
+  }
+
+  const clientId = process.env.FORTYTWO_CLIENT_ID;
+  const clientSecret = process.env.FORTYTWO_CLIENT_SECRET;
+  if (!clientId || !clientSecret) return null;
+
+  try {
+    const res = await fetch("https://api.intra.42.fr/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: clientId,
+        client_secret: clientSecret,
+      }),
+    });
+
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    if (typeof data.access_token !== "string" || !data.access_token) {
+      return null;
+    }
+
+    const expiresInMs =
+      typeof data.expires_in === "number" ? data.expires_in * 1000 : 3600 * 1000;
+
+    cachedFortyTwoToken = {
+      token: data.access_token,
+      expiresAt: now + expiresInMs,
+    };
+
+    return cachedFortyTwoToken.token;
+  } catch {
+    return null;
+  }
+}
+
+function sendAvatarFallback(res: Response) {
+  res.setHeader("Content-Type", "image/svg+xml");
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.status(200).send(AVATAR_FALLBACK_SVG);
+}
+app.get("/api/piscineros/:id", async (req: Request, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  try {
+    const piscinero = await prisma.piscine_user.findUnique({
+      where: { id },
+    });
+
+    if (!piscinero) {
+      res.status(404).json({ error: "Piscinero no encontrado" });
+      return;
+    }
+
+    res.status(200).json({ data: piscinero });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Error obteniendo el piscinero";
+    res.status(500).json({ error: message });
+  }
+});
+app.get("/api/piscineros/:id/avatar", async (req: Request, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  try {
+    const piscinero = await prisma.piscine_user.findUnique({
+      where: { id },
+      select: { id: true, login: true, avatarUrl: true },
+    });
+
+    if (!piscinero?.avatarUrl) {
+      sendAvatarFallback(res);
+      return;
+    }
+
+    const appToken = await getFortyTwoAppToken();
+
+    const imgRes = await fetch(piscinero.avatarUrl, {
+      headers: {
+        ...(appToken ? { Authorization: `Bearer ${appToken}` } : {}),
+        "User-Agent": "Mozilla/5.0",
+        Referer: "https://intra.42.fr/",
+        Accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+      },
+    });
+
+    if (!imgRes.ok) {
+      sendAvatarFallback(res);
+      return;
+    }
+
+    const contentType = imgRes.headers.get("content-type") || "image/jpeg";
+    const arrayBuffer = await imgRes.arrayBuffer();
+
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.status(200).send(Buffer.from(arrayBuffer));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Error cargando avatar";
+    console.error("[AVATAR] error:", message);
+    sendAvatarFallback(res);
+  }
+});
 
 app.get("/auth/42/callback", async (req: Request, res: Response) => {
   const client_id = process.env.FORTYTWO_CLIENT_ID;
