@@ -74,7 +74,7 @@ export function PiscineroDetail({
           border: "1px solid #d4d4d8",
           borderRadius: 12,
           padding: "1.5rem",
-          background: "#ffffff",
+          background: "#a72b2b",
         }}
       >
         <button type="button" onClick={onBack} style={{ padding: "0.45rem 0.85rem", cursor: "pointer" }}>
@@ -111,7 +111,7 @@ export function PiscineroDetail({
         border: "1px solid #d4d4d8",
         borderRadius: 12,
         padding: "1.5rem",
-        background: "#ffffff",
+        background: "#031033",
       }}
     >
       <div style={{ marginBottom: "1.25rem" }}>
