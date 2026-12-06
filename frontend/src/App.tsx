@@ -1,25 +1,24 @@
-import { useEffect, useMemo, useState } from "react";
-import { PiscineroCard } from "./components/PiscineroCard";
-import { PiscineroDetail } from "./components/PiscineroDetail"
-import { API_URL, TOKEN_KEY } from "./types/piscinero";
-import type { Piscinero } from "./types/piscinero";
-
-function normalizeText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
+import { useEffect, useState } from "react";
+import { API_URL, TOKEN_KEY } from "./config/env";
+import { PiscineroCard } from "./features/piscineros/components/PiscineroCard";
+import { PiscineroDetail } from "./features/piscineros/components/PiscineroDetail";
+import { usePiscineros } from "./features/piscineros/hooks/usePiscineros";
+import type { Piscinero } from "./features/piscineros/types";
 
 export default function App() {
   const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_KEY) || "");
   const [statusMessage, setStatusMessage] = useState<string>("Listo para probar.");
-  const [piscineros, setPiscineros] = useState<Piscinero[]>([]);
-  const [loadingPiscineros, setLoadingPiscineros] = useState<boolean>(false);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-
   const [selectedPiscinero, setSelectedPiscinero] = useState<Piscinero | null>(null);
+
+  const {
+    piscineros,
+    filteredPiscineros,
+    loading: loadingPiscineros,
+    searchQuery,
+    setSearchQuery,
+    loadPiscineros,
+    resetPiscineros,
+  } = usePiscineros(token);
 
   useEffect(() => {
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -32,17 +31,6 @@ export default function App() {
       setStatusMessage("Token capturado desde la URL y guardado en localStorage.");
     }
   }, []);
-
-  const filteredPiscineros = useMemo(() => {
-    const query = normalizeText(searchQuery);
-    if (!query) return piscineros;
-
-    return piscineros.filter((p) => {
-      const loginMatch = normalizeText(p.login).includes(query);
-      const nameMatch = normalizeText(p.name).includes(query);
-      return loginMatch || nameMatch;
-    });
-  }, [piscineros, searchQuery]);
 
   function saveManualToken() {
     const clean = token.trim();
@@ -75,37 +63,9 @@ export default function App() {
   }
 
   async function handleFetchPiscineros() {
-    if (!token) {
-      setStatusMessage("No hay token en localStorage. Inicia sesión o pega un JWT.");
-      return;
-    }
-
-    setLoadingPiscineros(true);
-    try {
-      const res = await fetch(`${API_URL}/api/piscineros`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setStatusMessage(
-          `GET /api/piscineros -> HTTP ${res.status}\n${JSON.stringify(data, null, 2)}`
-        );
-        return;
-      }
-
-      const list: Piscinero[] = Array.isArray(data.data) ? data.data : [];
-      setPiscineros(list);
-      setSearchQuery("");
-      setSelectedPiscinero(null);
-      setStatusMessage(`GET /api/piscineros -> HTTP ${res.status} (${list.length} perfiles)`);
-    } catch (err) {
-      setStatusMessage(`Error al conectar con el backend: ${String(err)}`);
-    } finally {
-      setLoadingPiscineros(false);
-    }
+    setSelectedPiscinero(null);
+    const result = await loadPiscineros();
+    setStatusMessage(result.message);
   }
 
   async function handleLogout() {
@@ -128,8 +88,7 @@ export default function App() {
 
     localStorage.removeItem(TOKEN_KEY);
     setToken("");
-    setPiscineros([]);
-    setSearchQuery("");
+    resetPiscineros();
     setSelectedPiscinero(null);
     setStatusMessage(`Logout completado y token borrado.\n${backendInfo}`);
   }
@@ -143,34 +102,6 @@ export default function App() {
         fontFamily: "system-ui, sans-serif",
       }}
     >
-      <style>{`
-        .piscineros-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 1rem;
-        }
-
-        .piscinero-card {
-          border: 1px solid #d4d4d8;
-          border-radius: 10px;
-          padding: 1rem;
-          background: #ffffff;
-          cursor: pointer;
-          transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .piscinero-card:hover {
-          border-color: #18181b;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-        }
-
-        @media (max-width: 640px) {
-          .piscineros-grid {
-            grid-template-columns: minmax(0, 1fr);
-          }
-        }
-      `}</style>
-
       <h1>Babel · Pruebas Auth, Logout & Piscineros</h1>
 
       <p>

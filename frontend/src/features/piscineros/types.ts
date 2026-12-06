@@ -1,5 +1,4 @@
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
-export const TOKEN_KEY = "babel_jwt";
+import { API_URL } from "../../config/env";
 
 export const FALLBACK_AVATAR_URL =
   "data:image/svg+xml;utf8," +
@@ -9,6 +8,12 @@ export const FALLBACK_AVATAR_URL =
       <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#f4f4f5" font-family="system-ui, sans-serif" font-size="16" font-weight="600">42</text>
     </svg>`
   );
+
+export function getPiscineroAvatarUrl(piscinero: Pick<Piscinero, "id" | "avatarUrl">): string {
+  return piscinero.avatarUrl && piscinero.avatarUrl.trim()
+    ? `${API_URL}/api/piscineros/${piscinero.id}/avatar`
+    : FALLBACK_AVATAR_URL;
+}
 
 export interface Piscinero {
   id: number;
@@ -25,4 +30,9 @@ export interface Piscinero {
   log_time: number | null;
   exam_pts: number[];
   proyects_list: string[];
+}
+
+export interface PiscinerosResponse {
+  total: number;
+  data: Piscinero[];
 }

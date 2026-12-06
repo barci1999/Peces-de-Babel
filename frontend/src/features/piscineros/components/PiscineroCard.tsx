@@ -1,5 +1,6 @@
-import { API_URL, FALLBACK_AVATAR_URL } from "../types/piscinero";
-import type { Piscinero } from "../types/piscinero";
+import { API_URL } from "../../../config/env";
+import { FALLBACK_AVATAR_URL } from "../types";
+import type { Piscinero } from "../types";
 import "./PiscineroCard.css";
 
 interface PiscineroCardProps {

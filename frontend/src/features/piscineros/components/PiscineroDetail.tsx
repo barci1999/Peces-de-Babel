@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { API_URL, FALLBACK_AVATAR_URL} from "../types/piscinero";
-import type { Piscinero } from "../types/piscinero";
+import { API_URL } from "../../../config/env";
+import { fetchPiscineroById } from "../api/piscineros.api";
+import { FALLBACK_AVATAR_URL } from "../types";
+import type { Piscinero } from "../types";
 
 interface PiscineroDetailProps {
   piscineroId: number;
