@@ -1,14 +1,11 @@
-import { useCallback, useState } from "react";
-import { API_URL } from "./config/env";
+import { useCallback, useEffect, useState } from "react";
+import "./App.css";
+import { LoginPage } from "./features/auth/components/LoginPage";
 import { useAuth } from "./features/auth/hooks/useAuth";
 import { PiscineroCard } from "./features/piscineros/components/PiscineroCard";
 import { PiscineroDetail } from "./features/piscineros/components/PiscineroDetail";
 import { usePiscineros } from "./features/piscineros/hooks/usePiscineros";
 import type { Piscinero } from "./features/piscineros/types";
-import { LoginPage } from "./features/auth/components/LoginPage";
-// ... resto de imports de App.tsx
-
-// Dentro de App(), justo antes del <main> principal:
 
 export default function App() {
   const [selectedPiscinero, setSelectedPiscinero] = useState<Piscinero | null>(null);
@@ -16,17 +13,11 @@ export default function App() {
   const resetAll = useCallback(() => {
     setSelectedPiscinero(null);
   }, []);
-  
-  const {
-    token,
-    setToken,
-    statusMessage,
-    setStatusMessage,
-    saveManualToken,
-    testProtectedRoute,
-    logout,
-  } = useAuth({ onAfterLogout: resetAll });
-  
+
+  const { token, statusMessage, setStatusMessage, logout } = useAuth({
+    onAfterLogout: resetAll,
+  });
+
   const {
     piscineros,
     filteredPiscineros,
@@ -36,83 +27,75 @@ export default function App() {
     loadPiscineros,
     resetPiscineros,
   } = usePiscineros(token);
-  
-  async function handleFetchPiscineros() {
+
+  const handleFetchPiscineros = useCallback(async () => {
     setSelectedPiscinero(null);
     const result = await loadPiscineros();
-    setStatusMessage(result.message);
-  }
-  
+    if (result?.message) {
+      setStatusMessage(result.message);
+    }
+  }, [loadPiscineros, setStatusMessage]);
+
+  useEffect(() => {
+    if (token) {
+      void handleFetchPiscineros();
+    }
+  }, [token, handleFetchPiscineros]);
+
   async function handleLogout() {
     resetPiscineros();
+    setSelectedPiscinero(null);
     await logout();
   }
-  
+
   if (!token) {
     return <LoginPage statusMessage={statusMessage} />;
   }
+
   return (
-    <main
-      style={{
-        maxWidth: 1040,
-        margin: "2rem auto",
-        padding: "0 1rem",
-        fontFamily: "system-ui, sans-serif",
-      }}
-    >
-      <h1>Babel · Pruebas Auth, Logout & Piscineros</h1>
+    <main className="molespov-shell">
+      <header className="molespov-header">
+        <div className="molespov-top-bar">
+          <span className="molespov-status-badge">
+            <span className="molespov-status-dot" aria-hidden="true" />
+            Archivo activo
+          </span>
 
-      <p>
-        <strong>Estado:</strong> {token ? "Autenticado (token en localStorage)" : "Sin sesión"}
-      </p>
+          <button
+            type="button"
+            className="molespov-btn molespov-btn-ghost"
+            onClick={handleLogout}
+          >
+            Logout
+          </button>
+        </div>
 
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
-        <a href={`${API_URL}/auth/42/login`}>Login con 42</a>
-        <button type="button" onClick={testProtectedRoute}>
-          Probar ruta protegida
-        </button>
-        <button type="button" onClick={handleFetchPiscineros} disabled={loadingPiscineros}>
-          {loadingPiscineros ? "Cargando piscineros..." : "Cargar piscineros"}
-        </button>
-        <button type="button" onClick={handleLogout}>
-          Logout
-        </button>
-      </div>
+        <div className="molespov-hero">
+          <div className="molespov-badge-wrap">
+            <img
+              src="/molespov-mole.png"
+              alt="Mascota topo detective de molespov"
+              className="molespov-logo"
+            />
+          </div>
+          <span className="molespov-kicker">AGENCIA DE PISTAS · PISCINE</span>
+          <h1 className="molespov-title">molespov</h1>
+          <p className="molespov-subtitle">
+            Rastreando expedientes, niveles y horas de los piscineros
+          </p>
 
-      <div style={{ marginBottom: "1rem" }}>
-        <label htmlFor="jwt-input" style={{ display: "block", marginBottom: "0.25rem" }}>
-          JWT (puedes pegarlo a mano si tu callback devuelve JSON):
-        </label>
-        <input
-          id="jwt-input"
-          type="text"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          placeholder="eyJhbGciOi..."
-          style={{
-            width: "100%",
-            padding: "0.5rem",
-            boxSizing: "border-box",
-            marginBottom: "0.5rem",
-          }}
-        />
-        <button type="button" onClick={saveManualToken}>
-          Guardar token
-        </button>
-      </div>
-
-      <pre
-        style={{
-          background: "#141418",
-          color: "#f4f4f6",
-          padding: "1rem",
-          borderRadius: 8,
-          overflowX: "auto",
-          marginBottom: "2rem",
-        }}
-      >
-        {statusMessage}
-      </pre>
+          <div className="molespov-actions">
+            <button
+              type="button"
+              className="molespov-btn molespov-btn-primary"
+              onClick={handleFetchPiscineros}
+              disabled={loadingPiscineros}
+            >
+              {loadingPiscineros ? "Rastreando..." : "Recargar piscineros"}
+            </button>
+          </div>
+        </div>
+      </header>
 
       {selectedPiscinero ? (
         <PiscineroDetail
@@ -123,77 +106,65 @@ export default function App() {
           onStatusChange={setStatusMessage}
         />
       ) : (
-        piscineros.length > 0 && (
-          <section>
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "0.75rem",
-                marginBottom: "1rem",
-              }}
-            >
-              <h2 style={{ margin: 0 }}>
-                Piscineros ({filteredPiscineros.length}
-                {filteredPiscineros.length !== piscineros.length ? ` / ${piscineros.length}` : ""})
-              </h2>
-
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  flex: "1 1 260px",
-                  maxWidth: 420,
-                }}
-              >
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar por login o nombre..."
-                  aria-label="Buscar piscinero por login o nombre"
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem 0.75rem",
-                    borderRadius: 8,
-                    border: "1px solid #a1a1aa",
-                    fontSize: "0.95rem",
-                    boxSizing: "border-box",
-                  }}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    style={{ padding: "0.5rem 0.75rem", cursor: "pointer" }}
-                  >
-                    Limpiar
-                  </button>
-                )}
-              </div>
+        <section className="molespov-panel">
+          <div className="molespov-toolbar">
+            <div className="molespov-title-group">
+              <h2 className="molespov-section-title">Expedientes</h2>
+              <span className="molespov-count-pill">
+                {filteredPiscineros.length}
+                {filteredPiscineros.length !== piscineros.length
+                  ? ` / ${piscineros.length}`
+                  : ""}
+              </span>
             </div>
 
-            {filteredPiscineros.length === 0 ? (
-              <p style={{ color: "#52525b" }}>
-                No se encontraron piscineros que coincidan con &ldquo;{searchQuery}&rdquo;.
-              </p>
-            ) : (
-              <div className="piscineros-grid">
-                {filteredPiscineros.map((p) => (
-                  <PiscineroCard
-                    key={p.id}
-                    piscinero={p}
-                    onSelect={(clicked) => setSelectedPiscinero(clicked)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        )
+            <div className="molespov-search-group">
+              <input
+                type="search"
+                className="molespov-search-input"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar piscinero por login o nombre..."
+                aria-label="Buscar piscinero por login o nombre"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="molespov-btn molespov-btn-secondary"
+                  onClick={() => setSearchQuery("")}
+                >
+                  Limpiar
+                </button>
+              )}
+            </div>
+          </div>
+
+          {loadingPiscineros && piscineros.length === 0 ? (
+            <p className="molespov-empty">El topo está revisando los archivos...</p>
+          ) : piscineros.length === 0 ? (
+            <p className="molespov-empty">No hay expedientes de piscineros disponibles.</p>
+          ) : filteredPiscineros.length === 0 ? (
+            <p className="molespov-empty">
+              Ningún piscinero coincide con &ldquo;{searchQuery}&rdquo;.
+            </p>
+          ) : (
+            <div className="piscineros-grid">
+              {filteredPiscineros.map((p) => (
+                <PiscineroCard
+                  key={p.id}
+                  piscinero={p}
+                  onSelect={(clicked) => setSelectedPiscinero(clicked)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       )}
+
+      <footer className="molespov-footer">
+        <span>molespov · Archivo de piscina</span>
+        <span>Lupa lista para rastrear</span>
+      </footer>
     </main>
   );
 }

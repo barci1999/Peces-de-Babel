@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { API_URL } from "../../../config/env";
-import { fetchPiscineroById } from "../api/piscineros.api";
 import { FALLBACK_AVATAR_URL } from "../types";
 import type { Piscinero } from "../types";
+import "./PiscineroDetail.css";
 
 interface PiscineroDetailProps {
   piscineroId: number;
@@ -10,6 +10,45 @@ interface PiscineroDetailProps {
   token: string;
   onBack: () => void;
   onStatusChange?: (msg: string) => void;
+}
+
+interface ParsedProject {
+  title: string;
+  score: string | null;
+  status: "passed" | "failed" | "neutral";
+}
+
+function parseProjectEntry(raw: string): ParsedProject {
+  const trimmed = raw.trim();
+
+  // Soporta formatos como "Nombre del proyecto: 85" o "Nombre del proyecto (100%)"
+  const colonMatch = trimmed.match(/^(.+?):\s*(-?\d+(?:[.,]\d+)?)\s*%?$/);
+  const parenMatch = trimmed.match(/^(.+?)\s*\(\s*(-?\d+(?:[.,]\d+)?)\s*%?\s*\)$/);
+  const match = colonMatch ?? parenMatch;
+
+  if (match) {
+    const title = match[1].trim();
+    const scoreRaw = match[2].replace(",", ".");
+    const numericScore = Number(scoreRaw);
+    const hasScore = !Number.isNaN(numericScore);
+
+    let status: ParsedProject["status"] = "neutral";
+    if (hasScore) {
+      status = numericScore >= 50 ? "passed" : "failed";
+    }
+
+    return {
+      title,
+      score: hasScore ? `${match[2]}%` : null,
+      status,
+    };
+  }
+
+  return {
+    title: trimmed,
+    score: null,
+    status: "neutral",
+  };
 }
 
 export function PiscineroDetail({
@@ -69,172 +108,164 @@ export function PiscineroDetail({
 
   if (!detail && loading) {
     return (
-      <section
-        style={{
-          border: "1px solid #d4d4d8",
-          borderRadius: 12,
-          padding: "1.5rem",
-          background: "#a72b2b",
-        }}
-      >
-        <button type="button" onClick={onBack} style={{ padding: "0.45rem 0.85rem", cursor: "pointer" }}>
-          ← Volver al listado
-        </button>
-        <p style={{ marginTop: "1rem", color: "#52525b" }}>Cargando información del piscinero...</p>
+      <section className="piscinero-detail-card">
+        <div className="piscinero-detail-top">
+          <button type="button" className="piscinero-back-btn" onClick={onBack}>
+            ← Volver al listado
+          </button>
+        </div>
+        <p className="piscinero-detail-muted">
+          El topo está revisando el expediente del piscinero...
+        </p>
       </section>
     );
   }
 
   if (!detail) {
     return (
-      <section
-        style={{
-          border: "1px solid #d4d4d8",
-          borderRadius: 12,
-          padding: "1.5rem",
-          background: "#ffffff",
-        }}
-      >
-        <button type="button" onClick={onBack} style={{ padding: "0.45rem 0.85rem", cursor: "pointer" }}>
-          ← Volver al listado
-        </button>
-        <p style={{ marginTop: "1rem", color: "#b91c1c" }}>
+      <section className="piscinero-detail-card">
+        <div className="piscinero-detail-top">
+          <button type="button" className="piscinero-back-btn" onClick={onBack}>
+            ← Volver al listado
+          </button>
+        </div>
+        <p className="piscinero-detail-error">
           {error || "No se encontraron datos del piscinero."}
         </p>
       </section>
     );
   }
 
+  const projects = Array.isArray(detail.proyects_list) ? detail.proyects_list : [];
+  const exams = Array.isArray(detail.exam_pts) ? detail.exam_pts : [];
+
   return (
-    <section
-      style={{
-        border: "1px solid #d4d4d8",
-        borderRadius: 12,
-        padding: "1.5rem",
-        background: "#031033",
-      }}
-    >
-      <div style={{ marginBottom: "1.25rem" }}>
-        <button type="button" onClick={onBack} style={{ padding: "0.45rem 0.85rem", cursor: "pointer" }}>
+    <section className="piscinero-detail-card">
+      <div className="piscinero-detail-top">
+        <button type="button" className="piscinero-back-btn" onClick={onBack}>
           ← Volver al listado
         </button>
+        <span className="piscinero-detail-tag">EXPEDIENTE #{detail.id}</span>
       </div>
 
       {loading && (
-        <p style={{ color: "#52525b", fontSize: "0.9rem" }}>
+        <p className="piscinero-detail-muted piscinero-detail-sync">
           Actualizando datos desde /api/piscineros/{piscineroId}...
         </p>
       )}
 
-      {error && <p style={{ color: "#b91c1c", fontSize: "0.9rem" }}>{error}</p>}
+      {error && <p className="piscinero-detail-error">{error}</p>}
 
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "1rem",
-          paddingBottom: "1rem",
-          borderBottom: "1px solid #e4e4e7",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-          <img
-            src={
-              detail.avatarUrl && detail.avatarUrl.trim()
-                ? `${API_URL}/api/piscineros/${detail.id}/avatar`
-                : FALLBACK_AVATAR_URL
-            }
-            alt={`Avatar de ${detail.login}`}
-            onError={(e) => {
-              const target = e.currentTarget;
-              if (target.dataset.fallbackApplied) return;
-              target.dataset.fallbackApplied = "true";
-              target.src = FALLBACK_AVATAR_URL;
-            }}
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: "50%",
-              objectFit: "cover",
-              border: "1px solid #d4d4d8",
-              backgroundColor: "#27272a",
-              flexShrink: 0,
-            }}
-          />
-          <div>
-            <h2 style={{ margin: 0 }}>{detail.name}</h2>
-            <p style={{ margin: "0.2rem 0 0", color: "#52525b" }}>@{detail.login}</p>
-            <p style={{ margin: "0.2rem 0 0", color: "#71717a", fontSize: "0.85rem" }}>
+      <div className="piscinero-detail-header">
+        <div className="piscinero-detail-identity">
+          <div className="piscinero-detail-avatar-ring">
+            <img
+              className="piscinero-detail-avatar"
+              src={
+                detail.avatarUrl && detail.avatarUrl.trim()
+                  ? `${API_URL}/api/piscineros/${detail.id}/avatar`
+                  : FALLBACK_AVATAR_URL
+              }
+              alt={`Avatar de ${detail.login}`}
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (target.dataset.fallbackApplied) return;
+                target.dataset.fallbackApplied = "true";
+                target.src = FALLBACK_AVATAR_URL;
+              }}
+            />
+          </div>
+
+          <div className="piscinero-detail-names">
+            <h2 className="piscinero-detail-title">{detail.name}</h2>
+            <p className="piscinero-detail-login">@{detail.login}</p>
+            <p className="piscinero-detail-meta">
               ID: {detail.id} · Intra ID: {detail.intraId ?? "-"} · Email:{" "}
               {detail.email ?? "No disponible"}
             </p>
           </div>
         </div>
 
-        <div style={{ textAlign: "right" }}>
-          <div>
+        <div className="piscinero-detail-coa">
+          <div className="piscinero-detail-coa-name">
             <strong>{detail.coalition ?? "Sin coalición"}</strong>
           </div>
-          <div style={{ color: "#52525b" }}>
+          <div className="piscinero-detail-coa-pts">
             {detail.coa_pts !== null ? `${detail.coa_pts} pts` : "-"}
           </div>
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-          gap: "0.75rem",
-          marginTop: "1.25rem",
-          padding: "0.85rem",
-          background: "#f4f4f5",
-          borderRadius: 10,
-          textAlign: "center",
-        }}
-      >
-        <div>
-          <div style={{ color: "#71717a", fontSize: "0.8rem" }}>Nivel</div>
-          <strong style={{ fontSize: "1.1rem" }}>
+      <div className="piscinero-detail-stats">
+        <div className="piscinero-detail-stat">
+          <div className="piscinero-detail-stat-label">Nivel</div>
+          <strong className="piscinero-detail-stat-value">
             {detail.lvl !== null ? detail.lvl.toFixed(2) : "-"}
           </strong>
         </div>
-        <div>
-          <div style={{ color: "#71717a", fontSize: "0.8rem" }}>Puntos de evaluación</div>
-          <strong style={{ fontSize: "1.1rem" }}>{detail.eval_point ?? "-"}</strong>
+        <div className="piscinero-detail-stat">
+          <div className="piscinero-detail-stat-label">Puntos de evaluación</div>
+          <strong className="piscinero-detail-stat-value">
+            {detail.eval_point ?? "-"}
+          </strong>
         </div>
-        <div>
-          <div style={{ color: "#71717a", fontSize: "0.8rem" }}>Horas de log</div>
-          <strong style={{ fontSize: "1.1rem" }}>
+        <div className="piscinero-detail-stat">
+          <div className="piscinero-detail-stat-label">Horas de log</div>
+          <strong className="piscinero-detail-stat-value">
             {detail.log_time !== null ? `${detail.log_time}h` : "-"}
           </strong>
         </div>
       </div>
 
-      <div style={{ marginTop: "1.25rem", display: "grid", gap: "0.75rem", fontSize: "0.95rem" }}>
-        <div>
-          <strong>Último proyecto:</strong> {detail.last_proyect ?? "Ninguno"}
-        </div>
-
-        <div>
-          <strong>Exámenes:</strong>{" "}
-          {Array.isArray(detail.exam_pts) && detail.exam_pts.length > 0
-            ? detail.exam_pts.join(" / ")
-            : "Sin notas"}
-        </div>
-
-        <div>
-          <strong>
-            Proyectos entregados (
-            {Array.isArray(detail.proyects_list) ? detail.proyects_list.length : 0}):
-          </strong>{" "}
-          <span style={{ color: "#3f3f46" }}>
-            {Array.isArray(detail.proyects_list) && detail.proyects_list.length > 0
-              ? detail.proyects_list.join(", ")
-              : "Ninguno"}
+      <div className="piscinero-detail-notes">
+        <div className="piscinero-detail-row">
+          <span className="piscinero-detail-label">Último proyecto</span>
+          <span className="piscinero-detail-value">
+            {detail.last_proyect ?? "Ninguno"}
           </span>
+        </div>
+
+        <div className="piscinero-detail-row">
+          <span className="piscinero-detail-label">Exámenes</span>
+          {exams.length > 0 ? (
+            <div className="piscinero-exam-list">
+              {exams.map((pts, index) => (
+                <span key={`${detail.id}-exam-${index}`} className="piscinero-exam-chip">
+                  Exam #{index + 1}: <strong>{pts}</strong>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="piscinero-detail-value">Sin notas</span>
+          )}
+        </div>
+
+        <div className="piscinero-detail-block">
+          <div className="piscinero-detail-block-head">
+            <span className="piscinero-detail-label">Proyectos entregados</span>
+            <span className="piscinero-project-count">{projects.length}</span>
+          </div>
+
+          {projects.length > 0 ? (
+            <ul className="piscinero-projects-grid">
+              {projects.map((rawProj, index) => {
+                const parsed = parseProjectEntry(rawProj);
+                return (
+                  <li
+                    key={`${detail.id}-proj-${index}`}
+                    className={`piscinero-project-item is-${parsed.status}`}
+                  >
+                    <span className="piscinero-project-name">{parsed.title}</span>
+                    {parsed.score && (
+                      <span className="piscinero-project-score">{parsed.score}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <span className="piscinero-detail-value">Ninguno</span>
+          )}
         </div>
       </div>
     </section>
