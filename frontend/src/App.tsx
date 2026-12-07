@@ -1,15 +1,32 @@
-import { useEffect, useState } from "react";
-import { API_URL, TOKEN_KEY } from "./config/env";
+import { useCallback, useState } from "react";
+import { API_URL } from "./config/env";
+import { useAuth } from "./features/auth/hooks/useAuth";
 import { PiscineroCard } from "./features/piscineros/components/PiscineroCard";
 import { PiscineroDetail } from "./features/piscineros/components/PiscineroDetail";
 import { usePiscineros } from "./features/piscineros/hooks/usePiscineros";
 import type { Piscinero } from "./features/piscineros/types";
+import { LoginPage } from "./features/auth/components/LoginPage";
+// ... resto de imports de App.tsx
+
+// Dentro de App(), justo antes del <main> principal:
 
 export default function App() {
-  const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_KEY) || "");
-  const [statusMessage, setStatusMessage] = useState<string>("Listo para probar.");
   const [selectedPiscinero, setSelectedPiscinero] = useState<Piscinero | null>(null);
 
+  const resetAll = useCallback(() => {
+    setSelectedPiscinero(null);
+  }, []);
+  
+  const {
+    token,
+    setToken,
+    statusMessage,
+    setStatusMessage,
+    saveManualToken,
+    testProtectedRoute,
+    logout,
+  } = useAuth({ onAfterLogout: resetAll });
+  
   const {
     piscineros,
     filteredPiscineros,
@@ -19,80 +36,21 @@ export default function App() {
     loadPiscineros,
     resetPiscineros,
   } = usePiscineros(token);
-
-  useEffect(() => {
-    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const urlToken = hashParams.get("token");
-
-    if (urlToken) {
-      localStorage.setItem(TOKEN_KEY, urlToken);
-      setToken(urlToken);
-      window.history.replaceState({}, document.title, window.location.pathname);
-      setStatusMessage("Token capturado desde la URL y guardado en localStorage.");
-    }
-  }, []);
-
-  function saveManualToken() {
-    const clean = token.trim();
-    if (!clean) {
-      localStorage.removeItem(TOKEN_KEY);
-      setStatusMessage("Token vacío eliminado de localStorage.");
-      return;
-    }
-    localStorage.setItem(TOKEN_KEY, clean);
-    setStatusMessage("Token guardado en localStorage.");
-  }
-
-  async function handleTestProtectedRoute() {
-    if (!token) {
-      setStatusMessage("No hay token en localStorage. Inicia sesión o pega un JWT.");
-      return;
-    }
-
-    try {
-      const res = await fetch(`${API_URL}/api/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-      setStatusMessage(`GET /api/me -> HTTP ${res.status}\n${JSON.stringify(data, null, 2)}`);
-    } catch (err) {
-      setStatusMessage(`Error al conectar con el backend: ${String(err)}`);
-    }
-  }
-
+  
   async function handleFetchPiscineros() {
     setSelectedPiscinero(null);
     const result = await loadPiscineros();
     setStatusMessage(result.message);
   }
-
+  
   async function handleLogout() {
-    let backendInfo = "Sin llamada al backend (no había token)";
-
-    if (token) {
-      try {
-        const res = await fetch(`${API_URL}/auth/logout`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        const body = await res.json().catch(() => ({}));
-        backendInfo = `POST /auth/logout -> HTTP ${res.status} (${JSON.stringify(body)})`;
-      } catch (err) {
-        backendInfo = `Error llamando a POST /auth/logout: ${String(err)}`;
-      }
-    }
-
-    localStorage.removeItem(TOKEN_KEY);
-    setToken("");
     resetPiscineros();
-    setSelectedPiscinero(null);
-    setStatusMessage(`Logout completado y token borrado.\n${backendInfo}`);
+    await logout();
   }
-
+  
+  if (!token) {
+    return <LoginPage statusMessage={statusMessage} />;
+  }
   return (
     <main
       style={{
@@ -110,7 +68,7 @@ export default function App() {
 
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
         <a href={`${API_URL}/auth/42/login`}>Login con 42</a>
-        <button type="button" onClick={handleTestProtectedRoute}>
+        <button type="button" onClick={testProtectedRoute}>
           Probar ruta protegida
         </button>
         <button type="button" onClick={handleFetchPiscineros} disabled={loadingPiscineros}>
