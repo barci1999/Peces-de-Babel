@@ -13,12 +13,46 @@ datasource db {
 }
 
 model User {
-  id          Int      @id @default(autoincrement())
-  intraId     Int      @unique
-  login       String   @unique
-  email       String?  @unique
-  displayName String?
-  avatarUrl   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                     Int           @id @default(autoincrement())
+  intraId                Int?          @unique
+  login                  String        @unique
+  email                  String?       @unique
+  avatarUrl              String?
+  staff                  Boolean       @default(false)
+  accessFrom             DateTime?
+  accessUntil            DateTime?
+  exam_proctored_hours   Float         @default(0)
+  piscine_event_hours    Float         @default(0)
+  corrected_rushes_count Int           @default(0)
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  observations           Observation[] @relation("ObservationAuthor")
+}
+
+model Piscine_user {
+  id            Int           @id @default(autoincrement())
+  intraId       Int?          @unique
+  login         String        @unique
+  name          String
+  email         String?       @unique
+  avatarUrl     String?
+  lvl           Float?
+  eval_point    Int?
+  coalition     String?
+  coa_pts       Int?
+  last_proyect  String?
+  log_time      Float?
+  exam_pts      Int[]
+  proyects_list String[]
+  observations  Observation[] @relation("ObservationTarget")
+}
+
+model Observation {
+  id            Int          @id @default(autoincrement())
+  content       String
+  createdAt     DateTime     @default(now())
+  authorId      Int
+  author        User         @relation("ObservationAuthor", fields: [authorId], references: [id])
+  piscineUserId Int
+  piscineUser   Piscine_user @relation("ObservationTarget", fields: [piscineUserId], references: [id])
 }
