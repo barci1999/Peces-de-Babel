@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { API_URL } from "../../../config/env";
 import { FALLBACK_AVATAR_URL } from "../types";
-import type { Piscinero } from "../types";
+import type { Piscinero, ProjectGradeItem } from "../types";
 import "./PiscineroDetail.css";
 
 interface PiscineroDetailProps {
@@ -12,43 +12,62 @@ interface PiscineroDetailProps {
   onStatusChange?: (msg: string) => void;
 }
 
-interface ParsedProject {
-  title: string;
-  score: string | null;
-  status: "passed" | "failed" | "neutral";
+function isProjectGradeItem(value: unknown): value is ProjectGradeItem {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "name" in value &&
+    typeof (value as { name: unknown }).name === "string"
+  );
 }
 
-function parseProjectEntry(raw: string): ParsedProject {
-  const trimmed = raw.trim();
-
-  // Soporta formatos como "Nombre del proyecto: 85" o "Nombre del proyecto (100%)"
-  const colonMatch = trimmed.match(/^(.+?):\s*(-?\d+(?:[.,]\d+)?)\s*%?$/);
-  const parenMatch = trimmed.match(/^(.+?)\s*\(\s*(-?\d+(?:[.,]\d+)?)\s*%?\s*\)$/);
-  const match = colonMatch ?? parenMatch;
-
-  if (match) {
-    const title = match[1].trim();
-    const scoreRaw = match[2].replace(",", ".");
-    const numericScore = Number(scoreRaw);
-    const hasScore = !Number.isNaN(numericScore);
-
-    let status: ParsedProject["status"] = "neutral";
-    if (hasScore) {
-      status = numericScore >= 50 ? "passed" : "failed";
-    }
-
-    return {
-      title,
-      score: hasScore ? `${match[2]}%` : null,
-      status,
-    };
+function normalizeLastProject(raw: unknown): ProjectGradeItem | null {
+  if (!raw) return null;
+  if (isProjectGradeItem(raw)) {
+    const mark = typeof raw.mark === "number" ? raw.mark : null;
+    return { name: raw.name, mark };
   }
+  if (typeof raw === "string") {
+    return { name: raw, mark: null };
+  }
+  return null;
+}
 
-  return {
-    title: trimmed,
-    score: null,
-    status: "neutral",
-  };
+function normalizeGradeItems(raw: unknown): ProjectGradeItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item, idx): ProjectGradeItem | null => {
+      if (isProjectGradeItem(item)) {
+        return {
+          name: item.name,
+          mark: typeof item.mark === "number" ? item.mark : null,
+        };
+      }
+      if (typeof item === "number") {
+        return {
+          name: `Exam #${idx + 1}`,
+          mark: item,
+        };
+      }
+      if (typeof item === "string" && item.trim()) {
+        return {
+          name: item.trim(),
+          mark: null,
+        };
+      }
+      return null;
+    })
+    .filter((entry): entry is ProjectGradeItem => entry !== null);
+}
+
+function formatMark(mark: number | null): string {
+  if (mark === null) return "Sin nota";
+  return `${mark}%`;
+}
+
+function getMarkStatus(mark: number | null): "passed" | "failed" | "neutral" {
+  if (mark === null) return "neutral";
+  return mark >= 50 ? "passed" : "failed";
 }
 
 export function PiscineroDetail({
@@ -61,6 +80,11 @@ export function PiscineroDetail({
   const [detail, setDetail] = useState<Piscinero | null>(initialPiscinero);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [coaLogoError, setCoaLogoError] = useState<boolean>(false);
+
+  useEffect(() => {
+    setCoaLogoError(false);
+  }, [piscineroId, detail?.coalitionAvatarUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,8 +160,12 @@ export function PiscineroDetail({
     );
   }
 
-  const projects = Array.isArray(detail.proyects_list) ? detail.proyects_list : [];
-  const exams = Array.isArray(detail.exam_pts) ? detail.exam_pts : [];
+  const lastProject = normalizeLastProject(detail.last_proyect);
+  const examsList = normalizeGradeItems(detail.exams);
+  const projectsList = normalizeGradeItems(detail.proyects_list);
+  const hasCoalitionLogo = Boolean(
+    detail.coalitionAvatarUrl && detail.coalitionAvatarUrl.trim()
+  );
 
   return (
     <section className="piscinero-detail-card">
@@ -187,11 +215,22 @@ export function PiscineroDetail({
         </div>
 
         <div className="piscinero-detail-coa">
-          <div className="piscinero-detail-coa-name">
-            <strong>{detail.coalition ?? "Sin coalición"}</strong>
-          </div>
-          <div className="piscinero-detail-coa-pts">
-            {detail.coa_pts !== null ? `${detail.coa_pts} pts` : "-"}
+          {hasCoalitionLogo && !coaLogoError && (
+            <img
+              src={detail.coalitionAvatarUrl!.trim()}
+              alt={`Logo de ${detail.coalition ?? "coalición"}`}
+              className="piscinero-detail-coa-logo"
+              referrerPolicy="no-referrer"
+              onError={() => setCoaLogoError(true)}
+            />
+          )}
+          <div className="piscinero-detail-coa-info">
+            <div className="piscinero-detail-coa-name">
+              <strong>{detail.coalition ?? "Sin coalición"}</strong>
+            </div>
+            <div className="piscinero-detail-coa-pts">
+              {detail.coa_pts !== null ? `${detail.coa_pts} pts` : "-"}
+            </div>
           </div>
         </div>
       </div>
@@ -218,20 +257,39 @@ export function PiscineroDetail({
       </div>
 
       <div className="piscinero-detail-notes">
-        <div className="piscinero-detail-row">
-          <span className="piscinero-detail-label">Último proyecto</span>
-          <span className="piscinero-detail-value">
-            {detail.last_proyect ?? "Ninguno"}
-          </span>
+        <div className="piscinero-detail-block">
+          <div className="piscinero-detail-block-head">
+            <span className="piscinero-detail-label">Último proyecto</span>
+          </div>
+
+          {lastProject ? (
+            <ul className="piscinero-projects-grid piscinero-last-project-grid">
+              <li
+                className={`piscinero-project-item is-${getMarkStatus(lastProject.mark)}`}
+              >
+                <span className="piscinero-project-name">{lastProject.name}</span>
+                <span
+                  className={`piscinero-project-score is-${getMarkStatus(lastProject.mark)}`}
+                >
+                  {formatMark(lastProject.mark)}
+                </span>
+              </li>
+            </ul>
+          ) : (
+            <span className="piscinero-detail-value">Ninguno</span>
+          )}
         </div>
 
         <div className="piscinero-detail-row">
           <span className="piscinero-detail-label">Exámenes</span>
-          {exams.length > 0 ? (
+          {examsList.length > 0 ? (
             <div className="piscinero-exam-list">
-              {exams.map((pts, index) => (
-                <span key={`${detail.id}-exam-${index}`} className="piscinero-exam-chip">
-                  Exam #{index + 1}: <strong>{pts}</strong>
+              {examsList.map((exam, index) => (
+                <span
+                  key={`${detail.id}-exam-${index}-${exam.name}`}
+                  className={`piscinero-exam-chip is-${getMarkStatus(exam.mark)}`}
+                >
+                  {exam.name}: <strong>{formatMark(exam.mark)}</strong>
                 </span>
               ))}
             </div>
@@ -243,22 +301,22 @@ export function PiscineroDetail({
         <div className="piscinero-detail-block">
           <div className="piscinero-detail-block-head">
             <span className="piscinero-detail-label">Proyectos entregados</span>
-            <span className="piscinero-project-count">{projects.length}</span>
+            <span className="piscinero-project-count">{projectsList.length}</span>
           </div>
 
-          {projects.length > 0 ? (
+          {projectsList.length > 0 ? (
             <ul className="piscinero-projects-grid">
-              {projects.map((rawProj, index) => {
-                const parsed = parseProjectEntry(rawProj);
+              {projectsList.map((proj, index) => {
+                const status = getMarkStatus(proj.mark);
                 return (
                   <li
-                    key={`${detail.id}-proj-${index}`}
-                    className={`piscinero-project-item is-${parsed.status}`}
+                    key={`${detail.id}-proj-${index}-${proj.name}`}
+                    className={`piscinero-project-item is-${status}`}
                   >
-                    <span className="piscinero-project-name">{parsed.title}</span>
-                    {parsed.score && (
-                      <span className="piscinero-project-score">{parsed.score}</span>
-                    )}
+                    <span className="piscinero-project-name">{proj.name}</span>
+                    <span className={`piscinero-project-score is-${status}`}>
+                      {formatMark(proj.mark)}
+                    </span>
                   </li>
                 );
               })}

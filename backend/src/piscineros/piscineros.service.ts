@@ -1,4 +1,10 @@
 import { prisma } from "../prisma.js";
+import { Prisma } from "../generated/prisma/client.js";
+
+export interface ProjectGradeItem {
+  name: string;
+  mark: number | null;
+}
 
 interface FortyTwoTokenResponse {
   access_token: string;
@@ -45,6 +51,8 @@ interface FortyTwoCoalitionUser {
     name?: string | null;
     slug?: string | null;
     score?: number | null;
+    image_url?: string | null;
+    cover_url?: string | null;
   } | null;
 }
 
@@ -59,6 +67,8 @@ export interface SyncPiscinerosOptions {
   delayMsBetweenDetails?: number;
   logFullUser?: boolean;
 }
+
+const COALITION_IDS: readonly number[] = [555, 556, 553];
 
 const COALITION_NAMES_BY_ID: Record<number, string> = {
   555: "Corvus",
@@ -225,7 +235,6 @@ async function fetchUserLocationsStats(
 }
 
 function durationStringToSeconds(durationStr: string): number {
-  // Formato esperado: "HH:MM:SS.ffffff" o "HH:MM:SS"
   const parts = durationStr.trim().split(":");
   if (parts.length < 3) return 0;
 
@@ -241,7 +250,6 @@ function durationStringToSeconds(durationStr: string): number {
 }
 
 function getTodayDateKey(): string {
-  // Fecha local YYYY-MM-DD hasta el día de hoy
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -255,7 +263,6 @@ function extractTotalLogHours(stats: FortyTwoLocationsStats): number {
 
   for (const [dateKey, duration] of Object.entries(stats)) {
     if (typeof duration !== "string") continue;
-    // Considera solo fechas hasta hoy inclusive
     if (dateKey <= todayKey) {
       totalSeconds += durationStringToSeconds(duration);
     }
@@ -265,42 +272,98 @@ function extractTotalLogHours(stats: FortyTwoLocationsStats): number {
   return Math.round(totalHours * 100) / 100;
 }
 
-function extractCoalitionInfo(coalitionsUsers: FortyTwoCoalitionUser[]): {
-  coalition: string | null;
-  coaPts: number | null;
-} {
-  if (!Array.isArray(coalitionsUsers) || coalitionsUsers.length === 0) {
-    return { coalition: null, coaPts: null };
+async function fetchSingleCoalitionImageUrl(
+  token: string,
+  coalitionId: number
+): Promise<string | null> {
+  const url = `https://api.intra.42.fr/v2/coalitions/${coalitionId}`;
+
+  while (true) {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (res.status === 429) {
+      const retryAfter = Number(res.headers.get("Retry-After") ?? "2");
+      await sleep(retryAfter * 1000);
+      continue;
+    }
+
+    if (!res.ok) {
+      return null;
+    }
+
+    const data = (await res.json()) as {
+      image_url?: string | null;
+      cover_url?: string | null;
+    };
+
+    const rawUrl = data?.image_url ?? data?.cover_url ?? null;
+    return typeof rawUrl === "string" && rawUrl.trim().length > 0 ? rawUrl.trim() : null;
+  }
+}
+
+async function prefetchCoalitionImageUrls(
+  token: string,
+  delayMs = 200
+): Promise<Map<number, string | null>> {
+  const imageById = new Map<number, string | null>();
+
+  for (let i = 0; i < COALITION_IDS.length; i += 1) {
+    const coalitionId = COALITION_IDS[i];
+    const imageUrl = await fetchSingleCoalitionImageUrl(token, coalitionId);
+    imageById.set(coalitionId, imageUrl);
+
+    if (delayMs > 0 && i < COALITION_IDS.length - 1) {
+      await sleep(delayMs);
+    }
   }
 
-  const sorted = [...coalitionsUsers].sort((a, b) => {
-    const da = a.updated_at ? Date.parse(a.updated_at) : a.created_at ? Date.parse(a.created_at) : 0;
-    const db = b.updated_at ? Date.parse(b.updated_at) : b.created_at ? Date.parse(b.created_at) : 0;
-    return db - da;
-  });
+  return imageById;
+}
 
-  const primary = sorted[0];
-  const coalitionId = primary?.coalition_id ?? primary?.coalition?.id;
+function extractCoalitionInfo(
+  coalitionsUsers: unknown,
+  coalitionImageById: Map<number, string | null>
+): {
+  coalition: string | null;
+  coaPts: number | null;
+  coalitionAvatarUrl: string | null;
+} {
+  const list = Array.isArray(coalitionsUsers) ? coalitionsUsers : [];
+  if (list.length === 0) {
+    return { coalition: null, coaPts: null, coalitionAvatarUrl: null };
+  }
 
-  const coalitionName =
-    typeof coalitionId === "number" && COALITION_NAMES_BY_ID[coalitionId]
-      ? COALITION_NAMES_BY_ID[coalitionId]
-      : typeof primary?.coalition?.name === "string" && primary.coalition.name.trim().length > 0
-        ? primary.coalition.name.trim()
-        : typeof primary?.coalition?.slug === "string" && primary.coalition.slug.trim().length > 0
-          ? primary.coalition.slug.trim()
-          : null;
+  const selected = list[list.length - 1] as Record<string, any>;
+  const coalitionObj = (selected?.coalition ?? {}) as Record<string, any>;
+
+  const coalitionId =
+    typeof selected?.coalition_id === "number"
+      ? selected.coalition_id
+      : typeof coalitionObj?.id === "number"
+        ? coalitionObj.id
+        : null;
+
+  const coalition =
+    (coalitionId !== null ? COALITION_NAMES_BY_ID[coalitionId] : undefined) ??
+    (typeof coalitionObj?.name === "string" && coalitionObj.name.trim().length > 0
+      ? coalitionObj.name.trim()
+      : null);
 
   const rawPts =
-    typeof primary?.score === "number"
-      ? primary.score
-      : typeof primary?.points === "number"
-        ? primary.points
+    typeof selected?.score === "number"
+      ? selected.score
+      : typeof coalitionObj?.score === "number"
+        ? coalitionObj.score
         : null;
 
   const coaPts = rawPts !== null ? Math.round(rawPts) : null;
 
-  return { coalition: coalitionName, coaPts };
+  const coalitionAvatarUrl =
+    coalitionId !== null ? (coalitionImageById.get(coalitionId) ?? null) : null;
+
+  return { coalition, coaPts, coalitionAvatarUrl };
 }
 
 function extractLevel(user: FortyTwoUser): number | null {
@@ -320,9 +383,9 @@ function extractLevel(user: FortyTwoUser): number | null {
 }
 
 function extractProjects(user: FortyTwoUser): {
-  lastProject: string | null;
-  projectsList: string[];
-  examPts: number[];
+  lastProject: ProjectGradeItem | null;
+  projectsList: ProjectGradeItem[];
+  examsList: ProjectGradeItem[];
 } {
   const list = Array.isArray(user.projects_users) ? [...user.projects_users] : [];
   list.sort((a, b) => {
@@ -331,25 +394,32 @@ function extractProjects(user: FortyTwoUser): {
     return db - da;
   });
 
-  const projectsList = list
-    .map((p) => p.project?.name)
-    .filter((name): name is string => Boolean(name));
+  const projectsList: ProjectGradeItem[] = list
+    .filter((p) => Boolean(p.project?.name))
+    .map((p) => ({
+      name: String(p.project?.name),
+      mark: typeof p.final_mark === "number" ? p.final_mark : null,
+    }));
 
-  const lastProject = projectsList[0] ?? null;
+  const lastProject: ProjectGradeItem | null = projectsList[0] ?? null;
 
-  const examPts = list
+  const examsList: ProjectGradeItem[] = list
     .filter((p) => {
       const slug = p.project?.slug?.toLowerCase() ?? "";
       const name = p.project?.name?.toLowerCase() ?? "";
-      return (slug.includes("exam") || name.includes("exam")) && typeof p.final_mark === "number";
+      return Boolean(p.project?.name) && (slug.includes("exam") || name.includes("exam"));
     })
-    .map((p) => p.final_mark as number);
+    .map((p) => ({
+      name: String(p.project?.name),
+      mark: typeof p.final_mark === "number" ? p.final_mark : null,
+    }));
 
-  return { lastProject, projectsList, examPts };
+  return { lastProject, projectsList, examsList };
 }
 
 export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions = {}) {
   const token = await getClientCredentialsToken();
+  const coalitionImageById = await prefetchCoalitionImageUrls(token);
   const pageSize = options.pageSize ?? 100;
   const pageDelayMs = options.delayMsBetweenPages ?? 400;
   const detailDelayMs = options.delayMsBetweenDetails ?? 300;
@@ -409,24 +479,22 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
     const lvl = extractLevel(fullUser);
     const evalPoint =
       typeof fullUser.correction_point === "number" ? fullUser.correction_point : null;
-    const { lastProject, projectsList, examPts } = extractProjects(fullUser);
-    const { coalition, coaPts } = extractCoalitionInfo(coalitionsUsers);
+    const { lastProject, projectsList, examsList } = extractProjects(fullUser);
+    const { coalition, coaPts, coalitionAvatarUrl } = extractCoalitionInfo(
+      coalitionsUsers,
+      coalitionImageById
+    );
     const logTimeHours = extractTotalLogHours(locationsStats);
 
-    // if (shouldLogFullUser) {
-    //   console.log(`[42 /v2/users/${intraId}] userData:`, JSON.stringify(fullUser, null, 2));
-    //   console.log(
-    //     `[42 /v2/users/${intraId}/coalitions_users]:`,
-    //     JSON.stringify(coalitionsUsers, null, 2)
-    //   );
-    //   console.log(
-    //     `[42 /v2/users/${intraId}/locations_stats]:`,
-    //     JSON.stringify(locationsStats, null, 2)
-    //   );
-    // }
-    console.log(login)
+    if (shouldLogFullUser) {
+      console.log(`[42 /v2/users/${intraId}] userData:`, JSON.stringify(fullUser, null, 2));
+      console.log(
+        `[42 /v2/users/${intraId}/coalitions_users]:`,
+        JSON.stringify(coalitionsUsers, null, 2)
+      );
+    }
 
-    const mappedData = {
+    const baseData = {
       intraId: Number(fullUser.id),
       login,
       name,
@@ -435,18 +503,28 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
       lvl,
       eval_point: evalPoint,
       coalition,
+      coalitionAvatarUrl,
       coa_pts: coaPts,
-      last_proyect: lastProject,
-      exam_pts: examPts,
-      proyects_list: projectsList,
-      // Asegúrate de tener `log_time Float?` en prisma/schema.prisma para guardar horas decimales
+      proyects_list: projectsList as unknown as Prisma.InputJsonValue,
+      exams: examsList as unknown as Prisma.InputJsonValue,
       log_time: logTimeHours,
     };
 
+    const lastProjectValue: Prisma.NullableJsonNullValueInput | Prisma.InputJsonValue =
+      lastProject === null
+        ? Prisma.DbNull
+        : (lastProject as unknown as Prisma.InputJsonValue);
+
     await prisma.piscine_user.upsert({
       where: { intraId: Number(fullUser.id) },
-      update: mappedData,
-      create: mappedData,
+      update: {
+        ...baseData,
+        last_proyect: lastProjectValue,
+      },
+      create: {
+        ...baseData,
+        last_proyect: lastProjectValue,
+      },
     });
 
     totalSynced += 1;

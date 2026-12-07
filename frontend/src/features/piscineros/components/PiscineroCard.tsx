@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import { API_URL } from "../../../config/env";
 import { FALLBACK_AVATAR_URL } from "../types";
-import type { Piscinero } from "../types";
+import type { Piscinero, ProjectGradeItem } from "../types";
 import "./PiscineroCard.css";
 
 interface PiscineroCardProps {
@@ -8,7 +9,30 @@ interface PiscineroCardProps {
   onSelect: (piscinero: Piscinero) => void;
 }
 
+function getLastProjectLabel(raw: Piscinero["last_proyect"]): string | null {
+  if (!raw) return null;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    return trimmed || null;
+  }
+  if (typeof raw === "object" && "name" in raw && typeof (raw as ProjectGradeItem).name === "string") {
+    const item = raw as ProjectGradeItem;
+    const base = item.name.trim();
+    if (!base) return null;
+    return typeof item.mark === "number" ? `${base} (${item.mark}%)` : base;
+  }
+  return null;
+}
+
 export function PiscineroCard({ piscinero: p, onSelect }: PiscineroCardProps) {
+  const lastProjectLabel = getLastProjectLabel(p.last_proyect);
+  const hasCoalitionLogo = Boolean(p.coalitionAvatarUrl && p.coalitionAvatarUrl.trim());
+  const [coaLogoError, setCoaLogoError] = useState(false);
+
+  useEffect(() => {
+    setCoaLogoError(false);
+  }, [p.id, p.coalitionAvatarUrl]);
+
   return (
     <article
       className="piscinero-card"
@@ -48,11 +72,22 @@ export function PiscineroCard({ piscinero: p, onSelect }: PiscineroCardProps) {
         </div>
 
         <div className="piscinero-card-coa">
-          <div className="piscinero-card-coa-name">
-            <strong>{p.coalition ?? "Sin coalición"}</strong>
-          </div>
-          <div className="piscinero-card-coa-pts">
-            {p.coa_pts !== null ? `${p.coa_pts} pts` : "-"}
+          {hasCoalitionLogo && !coaLogoError && (
+            <img
+              src={p.coalitionAvatarUrl!.trim()}
+              alt={`Logo de ${p.coalition ?? "coalición"}`}
+              className="piscinero-card-coa-logo"
+              referrerPolicy="no-referrer"
+              onError={() => setCoaLogoError(true)}
+            />
+          )}
+          <div className="piscinero-card-coa-info">
+            <div className="piscinero-card-coa-name">
+              <strong>{p.coalition ?? "Sin coalición"}</strong>
+            </div>
+            <div className="piscinero-card-coa-pts">
+              {p.coa_pts !== null ? `${p.coa_pts} pts` : "-"}
+            </div>
           </div>
         </div>
       </div>

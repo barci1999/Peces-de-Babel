@@ -353,3 +353,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.piscinero-detail-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+.piscinero-last-project-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.piscinero-exam-chip.is-passed {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.piscinero-exam-chip.is-failed {
+  border-color: rgba(214, 168, 124, 0.35);
+  background: rgba(54, 34, 24, 0.55);
+}
+
+.piscinero-project-score.is-neutral {
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.25);
+}

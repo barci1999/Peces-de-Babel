@@ -39,11 +39,12 @@ model Piscine_user {
   lvl           Float?
   eval_point    Int?
   coalition     String?
+  coalitionAvatarUrl String?
   coa_pts       Int?
-  last_proyect  String?
+  last_proyect  Json?
   log_time      Float?
-  exam_pts      Int[]
-  proyects_list String[]
+  exams         Json?
+  proyects_list Json?
   observations  Observation[] @relation("ObservationTarget")
 }
 

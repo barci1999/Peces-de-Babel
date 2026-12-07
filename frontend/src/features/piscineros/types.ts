@@ -15,6 +15,11 @@ export function getPiscineroAvatarUrl(piscinero: Pick<Piscinero, "id" | "avatarU
     : FALLBACK_AVATAR_URL;
 }
 
+export interface ProjectGradeItem {
+  name: string;
+  mark: number | null;
+}
+
 export interface Piscinero {
   id: number;
   intraId: number | null;
@@ -22,17 +27,13 @@ export interface Piscinero {
   name: string;
   email: string | null;
   avatarUrl: string | null;
+  coalitionAvatarUrl?: string | null; // ajusta el nombre si en tu modelo/API es distinto
   lvl: number | null;
   eval_point: number | null;
   coalition: string | null;
   coa_pts: number | null;
-  last_proyect: string | null;
+  last_proyect: ProjectGradeItem | string | null;
   log_time: number | null;
-  exam_pts: number[];
-  proyects_list: string[];
-}
-
-export interface PiscinerosResponse {
-  total: number;
-  data: Piscinero[];
+  exams: Array<ProjectGradeItem | number> | null;
+  proyects_list: Array<ProjectGradeItem | string> | null;
 }
