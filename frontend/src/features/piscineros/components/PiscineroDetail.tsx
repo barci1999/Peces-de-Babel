@@ -213,26 +213,6 @@ export function PiscineroDetail({
             </p>
           </div>
         </div>
-
-        <div className="piscinero-detail-coa">
-          {hasCoalitionLogo && !coaLogoError && (
-            <img
-              src={detail.coalitionAvatarUrl!.trim()}
-              alt={`Logo de ${detail.coalition ?? "coalición"}`}
-              className="piscinero-detail-coa-logo"
-              referrerPolicy="no-referrer"
-              onError={() => setCoaLogoError(true)}
-            />
-          )}
-          <div className="piscinero-detail-coa-info">
-            <div className="piscinero-detail-coa-name">
-              <strong>{detail.coalition ?? "Sin coalición"}</strong>
-            </div>
-            <div className="piscinero-detail-coa-pts">
-              {detail.coa_pts !== null ? `${detail.coa_pts} pts` : "-"}
-            </div>
-          </div>
-        </div>
       </div>
 
       <div className="piscinero-detail-stats">
@@ -252,6 +232,39 @@ export function PiscineroDetail({
           <div className="piscinero-detail-stat-label">Horas de log</div>
           <strong className="piscinero-detail-stat-value">
             {detail.log_time !== null ? `${detail.log_time}h` : "-"}
+          </strong>
+        </div>
+      </div>
+
+      <div className="piscinero-detail-coa-grid">
+        <div className="piscinero-detail-stat">
+          <div className="piscinero-detail-stat-label">Logo</div>
+          <div className="piscinero-detail-coa-logo-wrap">
+            {hasCoalitionLogo && !coaLogoError ? (
+              <img
+                src={detail.coalitionAvatarUrl!.trim()}
+                alt={`Coalición ${detail.coalition ?? ""}`.trim()}
+                className="piscinero-detail-coa-logo"
+                referrerPolicy="no-referrer"
+                onError={() => setCoaLogoError(true)}
+              />
+            ) : (
+              <strong className="piscinero-detail-stat-value">-</strong>
+            )}
+          </div>
+        </div>
+
+        <div className="piscinero-detail-stat">
+          <div className="piscinero-detail-stat-label">Coalición</div>
+          <strong className="piscinero-detail-stat-value">
+            {detail.coalition ?? "Sin coalición"}
+          </strong>
+        </div>
+
+        <div className="piscinero-detail-stat">
+          <div className="piscinero-detail-stat-label">Puntos</div>
+          <strong className="piscinero-detail-stat-value is-amber">
+            {detail.coa_pts !== null ? `${detail.coa_pts} pts` : "-"}
           </strong>
         </div>
       </div>

@@ -15,7 +15,11 @@ function getLastProjectLabel(raw: Piscinero["last_proyect"]): string | null {
     const trimmed = raw.trim();
     return trimmed || null;
   }
-  if (typeof raw === "object" && "name" in raw && typeof (raw as ProjectGradeItem).name === "string") {
+  if (
+    typeof raw === "object" &&
+    "name" in raw &&
+    typeof (raw as ProjectGradeItem).name === "string"
+  ) {
     const item = raw as ProjectGradeItem;
     const base = item.name.trim();
     if (!base) return null;
@@ -75,19 +79,14 @@ export function PiscineroCard({ piscinero: p, onSelect }: PiscineroCardProps) {
           {hasCoalitionLogo && !coaLogoError && (
             <img
               src={p.coalitionAvatarUrl!.trim()}
-              alt={`Logo de ${p.coalition ?? "coalición"}`}
+              alt={`Coalición ${p.coalition ?? ""}`.trim()}
               className="piscinero-card-coa-logo"
               referrerPolicy="no-referrer"
               onError={() => setCoaLogoError(true)}
             />
           )}
-          <div className="piscinero-card-coa-info">
-            <div className="piscinero-card-coa-name">
-              <strong>{p.coalition ?? "Sin coalición"}</strong>
-            </div>
-            <div className="piscinero-card-coa-pts">
-              {p.coa_pts !== null ? `${p.coa_pts} pts` : "-"}
-            </div>
+          <div className="piscinero-card-coa-pts">
+            {p.coa_pts !== null ? `${p.coa_pts} pts` : "-"}
           </div>
         </div>
       </div>
@@ -110,6 +109,13 @@ export function PiscineroCard({ piscinero: p, onSelect }: PiscineroCardProps) {
           </strong>
         </div>
       </div>
+
+      {lastProjectLabel && (
+        <div className="piscinero-card-footer">
+          <span className="piscinero-card-footer-label">Último proyecto:</span>
+          <span className="piscinero-card-footer-value">{lastProjectLabel}</span>
+        </div>
+      )}
     </article>
   );
 }

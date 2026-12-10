@@ -130,27 +130,6 @@
   word-break: break-word;
 }
 
-.piscinero-detail-coa {
-  text-align: right;
-  padding: 0.55rem 0.85rem;
-  border-radius: 10px;
-  background: rgba(139, 90, 43, 0.18);
-  border: 1px solid rgba(214, 168, 124, 0.35);
-  flex-shrink: 0;
-}
-
-.piscinero-detail-coa-name {
-  color: #f8fafc;
-  font-size: 0.95rem;
-}
-
-.piscinero-detail-coa-pts {
-  color: #d6a87c;
-  font-weight: 700;
-  font-size: 0.88rem;
-  margin-top: 0.15rem;
-}
-
 .piscinero-detail-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -161,6 +140,19 @@
   border: 1px solid rgba(125, 211, 252, 0.16);
   border-radius: 12px;
   text-align: center;
+}
+
+.piscinero-detail-coa-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  background: rgba(11, 22, 34, 0.72);
+  border: 1px solid rgba(214, 168, 124, 0.25);
+  border-radius: 12px;
+  text-align: center;
+  align-items: center;
 }
 
 .piscinero-detail-stat {
@@ -177,6 +169,31 @@
   margin-top: 0.2rem;
   color: #bae6fd;
   font-size: 1.15rem;
+}
+
+.piscinero-detail-stat-value.is-amber {
+  color: #d6a87c;
+}
+
+.piscinero-detail-coa-logo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin-top: 0.2rem;
+}
+
+.piscinero-detail-coa-logo {
+  display: block;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  max-width: 36px;
+  max-height: 36px;
+  object-fit: contain;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .piscinero-detail-notes {
@@ -210,6 +227,21 @@
   word-break: break-word;
 }
 
+.piscinero-detail-location-value {
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.piscinero-detail-location-value.is-connected {
+  color: #4ade80;
+}
+
+.piscinero-detail-location-value.is-unavailable {
+  color: #94a3b8;
+}
+
 .piscinero-exam-list {
   display: flex;
   flex-wrap: wrap;
@@ -229,6 +261,15 @@
   color: #bae6fd;
 }
 
+.piscinero-exam-chip.is-passed {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.piscinero-exam-chip.is-failed {
+  border-color: rgba(214, 168, 124, 0.35);
+  background: rgba(54, 34, 24, 0.55);
+}
+
 .piscinero-detail-block {
   padding: 0.95rem 1rem;
   border-radius: 12px;
@@ -241,7 +282,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.65rem;
 }
 
 .piscinero-project-count {
@@ -263,6 +304,10 @@
   gap: 0.55rem;
 }
 
+.piscinero-last-project-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .piscinero-project-item {
   display: flex;
   align-items: center;
@@ -282,16 +327,6 @@
 .piscinero-project-item.is-failed {
   border-left-color: #8b5a2b;
   background: rgba(54, 34, 24, 0.52);
-}
-
-.piscinero-project-index {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #d6a87c;
-  background: rgba(11, 22, 34, 0.65);
-  padding: 0.18rem 0.42rem;
-  border-radius: 6px;
-  flex-shrink: 0;
 }
 
 .piscinero-project-name {
@@ -321,6 +356,11 @@
   border-color: rgba(214, 168, 124, 0.35);
 }
 
+.piscinero-project-score.is-neutral {
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
 @media (max-width: 640px) {
   .piscinero-detail-card {
     padding: 1rem;
@@ -335,12 +375,8 @@
     font-size: 1.2rem;
   }
 
-  .piscinero-detail-coa {
-    text-align: left;
-    width: 100%;
-  }
-
-  .piscinero-detail-stats {
+  .piscinero-detail-stats,
+  .piscinero-detail-coa-grid {
     gap: 0.45rem;
     padding: 0.65rem;
   }
@@ -349,30 +385,16 @@
     font-size: 0.96rem;
   }
 
+  .piscinero-detail-coa-logo {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+    max-width: 30px;
+    max-height: 30px;
+  }
+
   .piscinero-projects-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-.piscinero-detail-block-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.65rem;
-}
-.piscinero-last-project-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-.piscinero-exam-chip.is-passed {
-  border-color: rgba(56, 189, 248, 0.35);
-}
-
-.piscinero-exam-chip.is-failed {
-  border-color: rgba(214, 168, 124, 0.35);
-  background: rgba(54, 34, 24, 0.55);
-}
-
-.piscinero-project-score.is-neutral {
-  color: #94a3b8;
-  border-color: rgba(148, 163, 184, 0.25);
 }

@@ -1,12 +1,8 @@
-import { error } from "console";
 import express, { type NextFunction, type Request, type Response } from "express";
-import { stringify } from "querystring";
-import { json } from "stream/consumers";
-import { prisma } from "./prisma.js";
-import {  signSessionToken  } from "./auth/jwt.js"
-import { requireAuth , type AuthenticatedRequest} from "./auth/requireAuth.js";
-
 import cors from "cors";
+import { prisma } from "./prisma.js";
+import { signSessionToken } from "./auth/jwt.js";
+import { requireAuth, type AuthenticatedRequest } from "./auth/requireAuth.js";
 
 const allowedOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
 
@@ -21,48 +17,8 @@ app.use(
   })
 );
 
-
 app.use(express.json());
 
-app.get("/", (_req: Request, res: Response) => {
-  res.json({ message: "hola" });
-});
-
-app.get("/api/me", requireAuth, (req: AuthenticatedRequest, res: Response) => {
-  res.status(200).json({
-    authenticated: true,
-    user: req.authUser,
-  });
-});
-app.get("/api/piscineros", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const piscineros = await prisma.piscine_user.findMany({
-      orderBy: [{ lvl: "desc" }, { login: "asc" }],
-    });
-
-    res.status(200).json({
-      total: piscineros.length,
-      data: piscineros,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Error al obtener los piscineros";
-    res.status(500).json({ error: message });
-  }
-});
-app.get("/auth/42/login",(_rew: Request,res: Response) => {
-  const client_id  = process.env.FORTYTWO_CLIENT_ID;
-  const redirect_uri = process.env.FORTYTWO_REDIRECT_URI
-  if(!client_id || !redirect_uri) {
-    res.status(500).json({error: "credentials not detected"})
-    return;
-  }
-    const url_intra = new URL("https://api.intra.42.fr/oauth/authorize")
-    url_intra.searchParams.set("client_id",client_id)
-    url_intra.searchParams.set("redirect_uri",redirect_uri)
-    url_intra.searchParams.set("response_type","code")
-    res.redirect(302,url_intra.toString())
-}
-)
 const AVATAR_FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
   <rect width="48" height="48" rx="24" fill="#27272a"/>
   <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#f4f4f5" font-family="system-ui, sans-serif" font-size="16" font-weight="600">42</text>
@@ -118,6 +74,34 @@ function sendAvatarFallback(res: Response) {
   res.setHeader("Cache-Control", "public, max-age=300");
   res.status(200).send(AVATAR_FALLBACK_SVG);
 }
+
+app.get("/", (_req: Request, res: Response) => {
+  res.json({ message: "hola" });
+});
+
+app.get("/api/me", requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  res.status(200).json({
+    authenticated: true,
+    user: req.authUser,
+  });
+});
+
+app.get("/api/piscineros", requireAuth, async (_req: AuthenticatedRequest, res: Response) => {
+  try {
+    const piscineros = await prisma.piscine_user.findMany({
+      orderBy: [{ lvl: "desc" }, { login: "asc" }],
+    });
+
+    res.status(200).json({
+      total: piscineros.length,
+      data: piscineros,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Error al obtener los piscineros";
+    res.status(500).json({ error: message });
+  }
+});
+
 app.get("/api/piscineros/:id", async (req: Request, res: Response) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -141,6 +125,7 @@ app.get("/api/piscineros/:id", async (req: Request, res: Response) => {
     res.status(500).json({ error: message });
   }
 });
+
 app.get("/api/piscineros/:id/avatar", async (req: Request, res: Response) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -187,6 +172,21 @@ app.get("/api/piscineros/:id/avatar", async (req: Request, res: Response) => {
     console.error("[AVATAR] error:", message);
     sendAvatarFallback(res);
   }
+});
+
+app.get("/auth/42/login", (_req: Request, res: Response) => {
+  const client_id = process.env.FORTYTWO_CLIENT_ID;
+  const redirect_uri = process.env.FORTYTWO_REDIRECT_URI;
+  if (!client_id || !redirect_uri) {
+    res.status(500).json({ error: "credentials not detected" });
+    return;
+  }
+
+  const url_intra = new URL("https://api.intra.42.fr/oauth/authorize");
+  url_intra.searchParams.set("client_id", client_id);
+  url_intra.searchParams.set("redirect_uri", redirect_uri);
+  url_intra.searchParams.set("response_type", "code");
+  res.redirect(302, url_intra.toString());
 });
 
 app.get("/auth/42/callback", async (req: Request, res: Response) => {
@@ -293,7 +293,7 @@ app.get("/auth/42/callback", async (req: Request, res: Response) => {
     const message = err instanceof Error ? err.message : "Internal server error";
     res.status(500).json({ error: message });
   }
-}); 
+});
 
 app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const client_id = process.env.FORTYTWO_CLIENT_ID;
@@ -321,7 +321,6 @@ app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedReq
 
     const targetLogin = rawLogin.trim().toLowerCase();
 
-    // Fechas opcionales en el body (ej. "2026-12-01T00:00:00.000Z")
     let parsedAccessFrom: Date | null = null;
     if (req.body?.accessFrom !== undefined && req.body?.accessFrom !== null) {
       const d = new Date(req.body.accessFrom);
@@ -331,7 +330,6 @@ app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedReq
       }
       parsedAccessFrom = d;
     } else {
-      // Por defecto, acceso activo desde ahora
       parsedAccessFrom = new Date();
     }
 
@@ -350,7 +348,6 @@ app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedReq
       return;
     }
 
-    // 1. Token de aplicación (client_credentials) en la API de 42
     const appTokenRes = await fetch("https://api.intra.42.fr/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -372,7 +369,6 @@ app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedReq
       return;
     }
 
-    // 2. Consultar perfil del alumno por login en 42
     const studentProfileRes = await fetch(
       `https://api.intra.42.fr/v2/users/${encodeURIComponent(targetLogin)}`,
       {
@@ -395,35 +391,34 @@ app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedReq
 
     const userData = await studentProfileRes.json();
     console.log("[42 /v2/users/:login] userData:", JSON.stringify(userData, null, 2));
-    const login = userData.login.trim()
-    const email = typeof userData.email === "string" && userData.email.trim() ? userData.email.trim() : null;
+    const login = userData.login.trim();
+    const email =
+      typeof userData.email === "string" && userData.email.trim() ? userData.email.trim() : null;
     const avatarUrl = userData.image?.versions?.medium ?? userData.image?.link ?? null;
-    const staff = userData?.["staff?"]
-    if(staff === true){
-      parsedAccessFrom = null
-      parsedAccessUntil = null
+    const staff = userData?.["staff?"];
+    if (staff === true) {
+      parsedAccessFrom = null;
+      parsedAccessUntil = null;
     }
 
-
-    // 3. Upsert en Prisma ajustado exactamente a tu modelo User
     const savedUser = await prisma.user.upsert({
       where: { intraId: Number(userData.id) },
       update: {
-        login: login,
+        login,
         email,
         avatarUrl,
         accessFrom: parsedAccessFrom,
         accessUntil: parsedAccessUntil,
-        staff: staff
+        staff,
       },
       create: {
         intraId: Number(userData.id),
-        login: login,
-        email: email,
-        avatarUrl: avatarUrl,
+        login,
+        email,
+        avatarUrl,
         accessFrom: parsedAccessFrom,
         accessUntil: parsedAccessUntil,
-        staff: staff,
+        staff,
       },
     });
 
@@ -446,10 +441,8 @@ app.post("/staff/babel/user/register", requireAuth, async (req: AuthenticatedReq
     res.status(500).json({ error: message });
   }
 });
-app.post("/auth/logout", requireAuth, (req: AuthenticatedRequest, res: Response) => {
-  // Si más adelante guardas el token en una cookie, límpiala aquí:
-  // res.clearCookie("token", { httpOnly: true, sameSite: "lax" });
 
+app.post("/auth/logout", requireAuth, (req: AuthenticatedRequest, res: Response) => {
   res.status(200).json({
     message: "Logout successful. Discard your session token on the client.",
     user: {
@@ -458,7 +451,6 @@ app.post("/auth/logout", requireAuth, (req: AuthenticatedRequest, res: Response)
     },
   });
 });
-
 
 app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: "Ruta no encontrada" });

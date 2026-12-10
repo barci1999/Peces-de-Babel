@@ -493,6 +493,7 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
         JSON.stringify(coalitionsUsers, null, 2)
       );
     }
+    console.log(login)
 
     const baseData = {
       intraId: Number(fullUser.id),
