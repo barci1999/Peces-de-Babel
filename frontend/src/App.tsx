@@ -7,6 +7,20 @@ import { PiscineroDetail } from "./features/piscineros/components/PiscineroDetai
 import { usePiscineros } from "./features/piscineros/hooks/usePiscineros";
 import type { Piscinero } from "./features/piscineros/types";
 
+function isPiscineroConnected(p: Piscinero): boolean {
+  const record = p as unknown as Record<string, unknown>;
+  const candidates = [record.location, record.currentLocation, record.host];
+  for (const val of candidates) {
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      if (trimmed && trimmed.toLowerCase() !== "unavailable") {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export default function App() {
   const [selectedPiscinero, setSelectedPiscinero] = useState<Piscinero | null>(null);
 
@@ -51,6 +65,12 @@ export default function App() {
   if (!token) {
     return <LoginPage statusMessage={statusMessage} />;
   }
+
+  const sortedPiscineros = [...filteredPiscineros].sort((a, b) => {
+    const aConnected = isPiscineroConnected(a) ? 0 : 1;
+    const bConnected = isPiscineroConnected(b) ? 0 : 1;
+    return aConnected - bConnected;
+  });
 
   return (
     <main className="molespov-shell">
@@ -111,8 +131,8 @@ export default function App() {
             <div className="molespov-title-group">
               <h2 className="molespov-section-title">Expedientes</h2>
               <span className="molespov-count-pill">
-                {filteredPiscineros.length}
-                {filteredPiscineros.length !== piscineros.length
+                {sortedPiscineros.length}
+                {sortedPiscineros.length !== piscineros.length
                   ? ` / ${piscineros.length}`
                   : ""}
               </span>
@@ -143,13 +163,13 @@ export default function App() {
             <p className="molespov-empty">El topo está revisando los archivos...</p>
           ) : piscineros.length === 0 ? (
             <p className="molespov-empty">No hay expedientes de piscineros disponibles.</p>
-          ) : filteredPiscineros.length === 0 ? (
+          ) : sortedPiscineros.length === 0 ? (
             <p className="molespov-empty">
               Ningún piscinero coincide con &ldquo;{searchQuery}&rdquo;.
             </p>
           ) : (
             <div className="piscineros-grid">
-              {filteredPiscineros.map((p) => (
+              {sortedPiscineros.map((p) => (
                 <PiscineroCard
                   key={p.id}
                   piscinero={p}

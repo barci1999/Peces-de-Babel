@@ -55,7 +55,7 @@ export function PiscineroCard({ piscinero: p, onSelect }: PiscineroCardProps) {
 
   return (
     <article
-      className="piscinero-card"
+      className={`piscinero-card ${isConnected ? "is-connected" : "is-disconnected"}`}
       role="button"
       tabIndex={0}
       onClick={() => onSelect(p)}

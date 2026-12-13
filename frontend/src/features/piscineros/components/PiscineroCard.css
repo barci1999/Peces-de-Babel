@@ -14,8 +14,7 @@
 
 .piscinero-card {
   position: relative;
-  border: 1px solid rgba(125, 211, 252, 0.18);
-  border-left: 3px solid #8b5a2b;
+  border: 2.5px solid rgba(148, 163, 184, 0.45);
   border-radius: 12px;
   padding: 0.9rem;
   background: linear-gradient(180deg, rgba(23, 48, 75, 0.92) 0%, rgba(16, 34, 54, 0.96) 100%);
@@ -33,12 +32,31 @@
     background-color 0.16s ease;
 }
 
-.piscinero-card:hover,
-.piscinero-card:focus-visible {
+.piscinero-card.is-connected {
+  border-color: rgba(74, 222, 128, 0.85);
+  box-shadow: 0 8px 20px rgba(2, 8, 18, 0.28);
+}
+
+.piscinero-card.is-connected:hover,
+.piscinero-card.is-connected:focus-visible {
   outline: none;
   transform: translateY(-2px);
-  border-color: rgba(125, 211, 252, 0.45);
-  border-left-color: #d6a87c;
+  border-color: #4ade80;
+  border-left-color: #4ade80;
+  box-shadow: 0 12px 26px rgba(2, 8, 18, 0.42);
+}
+
+.piscinero-card.is-disconnected {
+  border-color: rgba(148, 163, 184, 0.55);
+  box-shadow: 0 8px 20px rgba(2, 8, 18, 0.28);
+}
+
+.piscinero-card.is-disconnected:hover,
+.piscinero-card.is-disconnected:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+  border-color: rgba(148, 163, 184, 0.85);
+  border-left-color: rgba(148, 163, 184, 0.85);
   box-shadow: 0 12px 26px rgba(2, 8, 18, 0.42);
 }
 
