@@ -12,6 +12,21 @@ interface PiscineroDetailProps {
   onStatusChange?: (msg: string) => void;
 }
 
+interface ParsedClusterLocation {
+  raw: string;
+  cluster: number;
+  row: number;
+  seat: number;
+}
+
+const CLUSTER_ROWS: Record<number, number> = {
+  1: 17,
+  2: 19,
+  3: 14,
+};
+const CLUSTER_IDS = [1, 2, 3] as const;
+const DEFAULT_SEATS_PER_ROW = 6;
+
 function isProjectGradeItem(value: unknown): value is ProjectGradeItem {
   return (
     typeof value === "object" &&
@@ -82,6 +97,140 @@ function getLocationLabel(p: Piscinero): string {
     }
   }
   return "unavailable";
+}
+
+function parseClusterLocation(locationLabel: string): ParsedClusterLocation | null {
+  if (!locationLabel || locationLabel.toLowerCase() === "unavailable") {
+    return null;
+  }
+  const match = locationLabel.match(/c(\d+)\s*r(\d+)\s*s(\d+)/i);
+  if (!match) return null;
+
+  const cluster = Number(match[1]);
+  const row = Number(match[2]);
+  const seat = Number(match[3]);
+
+  if (
+    !Number.isInteger(cluster) ||
+    cluster <= 0 ||
+    !Number.isInteger(row) ||
+    row <= 0 ||
+    !Number.isInteger(seat) ||
+    seat <= 0
+  ) {
+    return null;
+  }
+
+  return {
+    raw: locationLabel,
+    cluster,
+    row,
+    seat,
+  };
+}
+
+function ClusterMapBlock({
+  locationLabel,
+  parsedLocation,
+}: {
+  locationLabel: string;
+  parsedLocation: ParsedClusterLocation | null;
+}) {
+  const isConnected = locationLabel !== "unavailable";
+  const clusterNumbers: number[] = [...CLUSTER_IDS];
+  if (parsedLocation && !clusterNumbers.includes(parsedLocation.cluster)) {
+    clusterNumbers.push(parsedLocation.cluster);
+    clusterNumbers.sort((a, b) => a - b);
+  }
+
+  return (
+    <details className="piscinero-detail-collapse">
+      <summary className="piscinero-detail-collapse-summary">
+        <span className="piscinero-detail-label">Localización actual</span>
+        <span className="piscinero-detail-summary-right">
+          <span
+            className={`piscinero-detail-location-value ${
+              isConnected ? "is-connected" : "is-unavailable"
+            }`}
+          >
+            {locationLabel}
+          </span>
+          <span className="piscinero-detail-chevron" aria-hidden="true">
+            ▾
+          </span>
+        </span>
+      </summary>
+
+      <div className="piscinero-detail-collapse-body">
+        <div className="piscinero-clusters-board">
+          {clusterNumbers.map((clusterNum) => {
+            const isActiveCluster = parsedLocation?.cluster === clusterNum;
+            const baseRowCount = CLUSTER_ROWS[clusterNum] ?? 14;
+            const totalRows =
+              isActiveCluster && parsedLocation
+                ? Math.max(baseRowCount, parsedLocation.row)
+                : baseRowCount;
+            const rowNumbers: number[] = Array.from(
+              { length: totalRows },
+              (_, i) => totalRows - i
+            );
+
+            return (
+              <div
+                key={clusterNum}
+                className={`piscinero-cluster-box ${isActiveCluster ? "is-active-cluster" : ""}`}
+              >
+                <div className="piscinero-cluster-title">
+                  <span>Cluster {clusterNum}</span>
+                  {isActiveCluster && parsedLocation && (
+                    <span className="piscinero-cluster-badge">
+                      r{parsedLocation.row} · s{parsedLocation.seat}
+                    </span>
+                  )}
+                </div>
+
+                <div className="piscinero-cluster-rows">
+                  {rowNumbers.map((rowNum) => {
+                    const seatCount =
+                      isActiveCluster && parsedLocation && parsedLocation.row === rowNum
+                        ? Math.max(DEFAULT_SEATS_PER_ROW, parsedLocation.seat)
+                        : DEFAULT_SEATS_PER_ROW;
+
+                    return (
+                      <div key={rowNum} className="piscinero-cluster-row">
+                        <span className="piscinero-cluster-row-label">r{rowNum}</span>
+                        <div className="piscinero-cluster-seats">
+                          {Array.from({ length: seatCount }, (_, idx) => {
+                            const seatNum = idx + 1;
+                            const isTargetSeat =
+                              isActiveCluster &&
+                              parsedLocation?.row === rowNum &&
+                              parsedLocation?.seat === seatNum;
+
+                            return (
+                              <span
+                                key={seatNum}
+                                title={`c${clusterNum}r${rowNum}s${seatNum}`}
+                                className={`piscinero-seat-rect ${
+                                  isTargetSeat ? "is-occupied" : "is-empty"
+                                }`}
+                              >
+                                {seatNum}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </details>
+  );
 }
 
 export function PiscineroDetail({
@@ -181,7 +330,7 @@ export function PiscineroDetail({
     detail.coalitionAvatarUrl && detail.coalitionAvatarUrl.trim()
   );
   const locationLabel = getLocationLabel(detail);
-  const isConnected = locationLabel !== "unavailable";
+  const parsedLocation = parseClusterLocation(locationLabel);
 
   return (
     <section className="piscinero-detail-card">
@@ -286,16 +435,10 @@ export function PiscineroDetail({
       </div>
 
       <div className="piscinero-detail-notes">
-        <div className="piscinero-detail-row">
-          <span className="piscinero-detail-label">Localización actual</span>
-          <span
-            className={`piscinero-detail-location-value ${
-              isConnected ? "is-connected" : "is-unavailable"
-            }`}
-          >
-            {locationLabel}
-          </span>
-        </div>
+        <ClusterMapBlock
+          locationLabel={locationLabel}
+          parsedLocation={parsedLocation}
+        />
 
         <div className="piscinero-detail-block">
           <div className="piscinero-detail-block-head">
@@ -338,33 +481,40 @@ export function PiscineroDetail({
           )}
         </div>
 
-        <div className="piscinero-detail-block">
-          <div className="piscinero-detail-block-head">
+        <details className="piscinero-detail-collapse">
+          <summary className="piscinero-detail-collapse-summary">
             <span className="piscinero-detail-label">Proyectos entregados</span>
-            <span className="piscinero-project-count">{projectsList.length}</span>
-          </div>
+            <span className="piscinero-detail-summary-right">
+              <span className="piscinero-project-count">{projectsList.length}</span>
+              <span className="piscinero-detail-chevron" aria-hidden="true">
+                ▾
+              </span>
+            </span>
+          </summary>
 
-          {projectsList.length > 0 ? (
-            <ul className="piscinero-projects-grid">
-              {projectsList.map((proj, index) => {
-                const status = getMarkStatus(proj.mark);
-                return (
-                  <li
-                    key={`${detail.id}-proj-${index}-${proj.name}`}
-                    className={`piscinero-project-item is-${status}`}
-                  >
-                    <span className="piscinero-project-name">{proj.name}</span>
-                    <span className={`piscinero-project-score is-${status}`}>
-                      {formatMark(proj.mark)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <span className="piscinero-detail-value">Ninguno</span>
-          )}
-        </div>
+          <div className="piscinero-detail-collapse-body">
+            {projectsList.length > 0 ? (
+              <ul className="piscinero-projects-grid">
+                {projectsList.map((proj, index) => {
+                  const status = getMarkStatus(proj.mark);
+                  return (
+                    <li
+                      key={`${detail.id}-proj-${index}-${proj.name}`}
+                      className={`piscinero-project-item is-${status}`}
+                    >
+                      <span className="piscinero-project-name">{proj.name}</span>
+                      <span className={`piscinero-project-score is-${status}`}>
+                        {formatMark(proj.mark)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <span className="piscinero-detail-value">Ninguno</span>
+            )}
+          </div>
+        </details>
       </div>
     </section>
   );

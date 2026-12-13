@@ -213,6 +213,56 @@
   font-size: 0.92rem;
 }
 
+.piscinero-detail-collapse {
+  border-radius: 12px;
+  background: rgba(11, 22, 34, 0.52);
+  border: 1px solid rgba(125, 211, 252, 0.14);
+  overflow: hidden;
+}
+
+.piscinero-detail-collapse-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.piscinero-detail-collapse-summary::-webkit-details-marker {
+  display: none;
+}
+
+.piscinero-detail-collapse-summary:hover {
+  background: rgba(23, 48, 75, 0.55);
+}
+
+.piscinero-detail-summary-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.piscinero-detail-chevron {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.piscinero-detail-collapse[open] .piscinero-detail-chevron {
+  transform: rotate(180deg);
+  color: #7dd3fc;
+}
+
+.piscinero-detail-collapse-body {
+  padding: 0.85rem 1rem 1rem;
+  border-top: 1px solid rgba(125, 211, 252, 0.12);
+}
+
 .piscinero-detail-label {
   font-size: 0.76rem;
   font-weight: 700;
@@ -228,7 +278,7 @@
 }
 
 .piscinero-detail-location-value {
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.45;
   word-break: break-word;
@@ -240,6 +290,98 @@
 
 .piscinero-detail-location-value.is-unavailable {
   color: #94a3b8;
+}
+
+.piscinero-clusters-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.piscinero-cluster-box {
+  background: rgba(16, 34, 54, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  padding: 0.45rem 0.5rem;
+  min-width: 0;
+}
+
+.piscinero-cluster-box.is-active-cluster {
+  border-color: rgba(74, 222, 128, 0.55);
+}
+
+.piscinero-cluster-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 0.4rem;
+}
+
+.piscinero-cluster-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.14);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  padding: 0.05rem 0.38rem;
+  border-radius: 999px;
+}
+
+.piscinero-cluster-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.piscinero-cluster-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.piscinero-cluster-row-label {
+  width: 22px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.piscinero-cluster-seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.18rem;
+  flex: 1 1 auto;
+}
+
+.piscinero-seat-rect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 14px;
+  padding: 0 0.18rem;
+  border-radius: 3px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.piscinero-seat-rect.is-empty {
+  background: rgba(148, 163, 184, 0.18);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #94a3b8;
+}
+
+.piscinero-seat-rect.is-occupied {
+  background: #22c55e;
+  border: 1px solid #4ade80;
+  color: #052e16;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.45);
 }
 
 .piscinero-exam-list {
@@ -359,6 +501,12 @@
 .piscinero-project-score.is-neutral {
   color: #94a3b8;
   border-color: rgba(148, 163, 184, 0.25);
+}
+
+@media (max-width: 820px) {
+  .piscinero-clusters-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
