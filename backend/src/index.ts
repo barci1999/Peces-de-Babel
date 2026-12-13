@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import cors from "cors";
 import { piscinerosRouter } from "./piscineros/piscineros.routes.js";
 import { loginRouter } from "./login/login.routes.js";
+import { observationsRouter } from "./observations/observations.routes.js";
 
 const allowedOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
 
@@ -24,6 +25,7 @@ app.get("/", (_req: Request, res: Response) => {
 
 app.use("/api/piscineros", piscinerosRouter);
 app.use("/", loginRouter);
+app.use("/api/observations", observationsRouter);
 
 app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: "Ruta no encontrada" });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { API_URL } from "../../../config/env";
 import { FALLBACK_AVATAR_URL } from "../types";
 import type { Piscinero, ProjectGradeItem } from "../types";
@@ -17,6 +17,22 @@ interface ParsedClusterLocation {
   cluster: number;
   row: number;
   seat: number;
+}
+
+interface ObservationAuthor {
+  id: number;
+  login: string;
+  avatarUrl: string | null;
+  staff: boolean;
+}
+
+interface ObservationItem {
+  id: number;
+  content: string;
+  createdAt: string;
+  authorId: number;
+  piscineUserId: number;
+  author: ObservationAuthor;
 }
 
 const CLUSTER_ROWS: Record<number, number> = {
@@ -83,6 +99,18 @@ function formatMark(mark: number | null): string {
 function getMarkStatus(mark: number | null): "passed" | "failed" | "neutral" {
   if (mark === null) return "neutral";
   return mark >= 50 ? "passed" : "failed";
+}
+
+function formatObservationDate(rawDate: string): string {
+  const parsed = new Date(rawDate);
+  if (Number.isNaN(parsed.getTime())) return rawDate;
+  return parsed.toLocaleString("es-ES", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function getLocationLabel(p: Piscinero): string {
@@ -245,6 +273,12 @@ export function PiscineroDetail({
   const [error, setError] = useState<string | null>(null);
   const [coaLogoError, setCoaLogoError] = useState<boolean>(false);
 
+  const [observations, setObservations] = useState<ObservationItem[]>([]);
+  const [loadingObs, setLoadingObs] = useState<boolean>(true);
+  const [obsError, setObsError] = useState<string | null>(null);
+  const [obsContent, setObsContent] = useState<string>("");
+  const [submittingObs, setSubmittingObs] = useState<boolean>(false);
+
   useEffect(() => {
     setCoaLogoError(false);
   }, [piscineroId, detail?.coalitionAvatarUrl]);
@@ -292,6 +326,89 @@ export function PiscineroDetail({
       cancelled = true;
     };
   }, [piscineroId, token, onStatusChange]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadObservations() {
+      setLoadingObs(true);
+      setObsError(null);
+
+      try {
+        const res = await fetch(
+          `${API_URL}/api/observations/piscinero/${piscineroId}`,
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }
+        );
+        const data = await res.json().catch(() => ({}));
+
+        if (cancelled) return;
+
+        if (!res.ok) {
+          setObsError(data.error || `No se pudieron cargar las observaciones (HTTP ${res.status})`);
+          return;
+        }
+
+        const list = Array.isArray(data.data) ? (data.data as ObservationItem[]) : [];
+        setObservations(list);
+      } catch (err) {
+        if (!cancelled) {
+          setObsError(`Error al cargar observaciones: ${String(err)}`);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingObs(false);
+        }
+      }
+    }
+
+    loadObservations();
+    return () => {
+      cancelled = true;
+    };
+  }, [piscineroId, token]);
+
+  async function handleCreateObservation(e: FormEvent) {
+    e.preventDefault();
+    const cleaned = obsContent.trim();
+    if (!cleaned || submittingObs) return;
+
+    setSubmittingObs(true);
+    setObsError(null);
+
+    try {
+      const res = await fetch(`${API_URL}/api/observations`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          piscineUserId: piscineroId,
+          content: cleaned,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        const msg = data.error || `No se pudo guardar la observación (HTTP ${res.status})`;
+        setObsError(msg);
+        onStatusChange?.(`POST /api/observations -> HTTP ${res.status}`);
+        return;
+      }
+
+      if (data.data) {
+        setObservations((prev) => [data.data as ObservationItem, ...prev]);
+      }
+      setObsContent("");
+      onStatusChange?.(`POST /api/observations -> HTTP ${res.status}`);
+    } catch (err) {
+      setObsError(`Error al enviar la observación: ${String(err)}`);
+    } finally {
+      setSubmittingObs(false);
+    }
+  }
 
   if (!detail && loading) {
     return (
@@ -512,6 +629,69 @@ export function PiscineroDetail({
               </ul>
             ) : (
               <span className="piscinero-detail-value">Ninguno</span>
+            )}
+          </div>
+        </details>
+
+        <details className="piscinero-detail-collapse">
+          <summary className="piscinero-detail-collapse-summary">
+            <span className="piscinero-detail-label">Observaciones</span>
+            <span className="piscinero-detail-summary-right">
+              <span className="piscinero-project-count">{observations.length}</span>
+              <span className="piscinero-detail-chevron" aria-hidden="true">
+                ▾
+              </span>
+            </span>
+          </summary>
+
+          <div className="piscinero-detail-collapse-body">
+            <form className="piscinero-obs-form" onSubmit={handleCreateObservation}>
+              <textarea
+                className="piscinero-obs-textarea"
+                rows={2}
+                value={obsContent}
+                onChange={(e) => setObsContent(e.target.value)}
+                placeholder="Escribe una observación sobre este piscinero..."
+                disabled={submittingObs}
+              />
+              <div className="piscinero-obs-actions">
+                <button
+                  type="submit"
+                  className="piscinero-obs-submit"
+                  disabled={submittingObs || !obsContent.trim()}
+                >
+                  {submittingObs ? "Guardando..." : "Añadir observación"}
+                </button>
+              </div>
+            </form>
+
+            {obsError && (
+              <p className="piscinero-detail-error piscinero-obs-error">{obsError}</p>
+            )}
+
+            {loadingObs ? (
+              <p className="piscinero-detail-muted">Cargando observaciones...</p>
+            ) : observations.length === 0 ? (
+              <p className="piscinero-detail-muted">
+                Todavía no hay observaciones registradas para este piscinero.
+              </p>
+            ) : (
+              <ul className="piscinero-obs-list">
+                {observations.map((obs) => (
+                  <li key={obs.id} className="piscinero-obs-item">
+                    <div className="piscinero-obs-meta">
+                      <span className="piscinero-obs-author">@{obs.author.login}</span>
+                      {obs.author.staff && (
+                        <span className="piscinero-obs-staff-badge">STAFF</span>
+                      )}
+                      <span className="piscinero-obs-date">
+                        {formatObservationDate(obs.createdAt)}
+                      </span>
+                    </div>
+                    <p className="piscinero-obs-content">{obs.content}</p>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </details>

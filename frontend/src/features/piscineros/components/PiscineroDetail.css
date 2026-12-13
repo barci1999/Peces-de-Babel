@@ -503,6 +503,120 @@
   border-color: rgba(148, 163, 184, 0.25);
 }
 
+.piscinero-obs-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 0.75rem;
+}
+
+.piscinero-obs-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 60px;
+  padding: 0.65rem 0.75rem;
+  border-radius: 9px;
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  background: rgba(16, 34, 54, 0.85);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.piscinero-obs-textarea:focus {
+  outline: none;
+  border-color: #7dd3fc;
+}
+
+.piscinero-obs-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.piscinero-obs-submit {
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: #1e3b5c;
+  color: #f8fafc;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.piscinero-obs-submit:hover:not(:disabled) {
+  background: #284f7a;
+  border-color: #7dd3fc;
+}
+
+.piscinero-obs-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.piscinero-obs-error {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.piscinero-obs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.piscinero-obs-item {
+  padding: 0.65rem 0.75rem;
+  border-radius: 9px;
+  background: rgba(23, 48, 75, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.15);
+}
+
+.piscinero-obs-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.3rem;
+  font-size: 0.76rem;
+}
+
+.piscinero-obs-author {
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.piscinero-obs-staff-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #d6a87c;
+  background: rgba(139, 90, 43, 0.28);
+  border: 1px solid rgba(214, 168, 124, 0.4);
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+}
+
+.piscinero-obs-date {
+  color: #94a3b8;
+  margin-left: auto;
+}
+
+.piscinero-obs-content {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #f8fafc;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 @media (max-width: 820px) {
   .piscinero-clusters-board {
     grid-template-columns: minmax(0, 1fr);
