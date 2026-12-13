@@ -28,8 +28,24 @@ function getLastProjectLabel(raw: Piscinero["last_proyect"]): string | null {
   return null;
 }
 
+function getLocationLabel(p: Piscinero): string {
+  const record = p as unknown as Record<string, unknown>;
+  const candidates = [record.location, record.currentLocation, record.host];
+  for (const val of candidates) {
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      if (trimmed && trimmed.toLowerCase() !== "unavailable") {
+        return trimmed;
+      }
+    }
+  }
+  return "unavailable";
+}
+
 export function PiscineroCard({ piscinero: p, onSelect }: PiscineroCardProps) {
   const lastProjectLabel = getLastProjectLabel(p.last_proyect);
+  const locationLabel = getLocationLabel(p);
+  const isConnected = locationLabel !== "unavailable";
   const hasCoalitionLogo = Boolean(p.coalitionAvatarUrl && p.coalitionAvatarUrl.trim());
   const [coaLogoError, setCoaLogoError] = useState(false);
 
@@ -108,6 +124,17 @@ export function PiscineroCard({ piscinero: p, onSelect }: PiscineroCardProps) {
             {p.log_time !== null ? `${p.log_time}h` : "-"}
           </strong>
         </div>
+      </div>
+
+      <div className="piscinero-card-location">
+        <span className="piscinero-card-footer-label">Puesto:</span>
+        <span
+          className={`piscinero-card-location-value ${
+            isConnected ? "is-connected" : "is-unavailable"
+          }`}
+        >
+          {locationLabel}
+        </span>
       </div>
 
       {lastProjectLabel && (

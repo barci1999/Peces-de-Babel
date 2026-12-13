@@ -70,6 +70,20 @@ function getMarkStatus(mark: number | null): "passed" | "failed" | "neutral" {
   return mark >= 50 ? "passed" : "failed";
 }
 
+function getLocationLabel(p: Piscinero): string {
+  const record = p as unknown as Record<string, unknown>;
+  const candidates = [record.location, record.currentLocation, record.host];
+  for (const val of candidates) {
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      if (trimmed && trimmed.toLowerCase() !== "unavailable") {
+        return trimmed;
+      }
+    }
+  }
+  return "unavailable";
+}
+
 export function PiscineroDetail({
   piscineroId,
   initialPiscinero,
@@ -166,6 +180,8 @@ export function PiscineroDetail({
   const hasCoalitionLogo = Boolean(
     detail.coalitionAvatarUrl && detail.coalitionAvatarUrl.trim()
   );
+  const locationLabel = getLocationLabel(detail);
+  const isConnected = locationLabel !== "unavailable";
 
   return (
     <section className="piscinero-detail-card">
@@ -270,6 +286,17 @@ export function PiscineroDetail({
       </div>
 
       <div className="piscinero-detail-notes">
+        <div className="piscinero-detail-row">
+          <span className="piscinero-detail-label">Localización actual</span>
+          <span
+            className={`piscinero-detail-location-value ${
+              isConnected ? "is-connected" : "is-unavailable"
+            }`}
+          >
+            {locationLabel}
+          </span>
+        </div>
+
         <div className="piscinero-detail-block">
           <div className="piscinero-detail-block-head">
             <span className="piscinero-detail-label">Último proyecto</span>

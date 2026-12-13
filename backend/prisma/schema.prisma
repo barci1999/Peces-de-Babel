@@ -45,6 +45,7 @@ model Piscine_user {
   log_time      Float?
   exams         Json?
   proyects_list Json?
+  location      String?
   observations  Observation[] @relation("ObservationTarget")
 }
 

@@ -17,6 +17,7 @@ interface FortyTwoUser {
   email?: string | null;
   usual_full_name?: string | null;
   displayname?: string | null;
+  location?: string | null;
   image?: {
     link?: string | null;
     versions?: {
@@ -476,6 +477,7 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
         ? fullUser.email.trim()
         : null;
     const avatarUrl = fullUser.image?.versions?.medium ?? fullUser.image?.link ?? null;
+    const location = fullUser.location;
     const lvl = extractLevel(fullUser);
     const evalPoint =
       typeof fullUser.correction_point === "number" ? fullUser.correction_point : null;
@@ -509,6 +511,7 @@ export async function syncPiscinerosFromFortyTwo(options: SyncPiscinerosOptions 
       proyects_list: projectsList as unknown as Prisma.InputJsonValue,
       exams: examsList as unknown as Prisma.InputJsonValue,
       log_time: logTimeHours,
+      location,
     };
 
     const lastProjectValue: Prisma.NullableJsonNullValueInput | Prisma.InputJsonValue =
