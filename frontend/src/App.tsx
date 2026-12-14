@@ -6,6 +6,9 @@ import { PiscineroCard } from "./features/piscineros/components/PiscineroCard";
 import { PiscineroDetail } from "./features/piscineros/components/PiscineroDetail";
 import { usePiscineros } from "./features/piscineros/hooks/usePiscineros";
 import type { Piscinero } from "./features/piscineros/types";
+import { StaffPanel } from "./features/staff/components/staffPanel";
+
+type ViewMode = "expedientes" | "staff";
 
 function isPiscineroConnected(p: Piscinero): boolean {
   const record = p as unknown as Record<string, unknown>;
@@ -21,11 +24,28 @@ function isPiscineroConnected(p: Piscinero): boolean {
   return false;
 }
 
+function getRoleFromJwt(token: string): string | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 2 && parts.length !== 3) return null;
+    const base64Url = parts[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const jsonStr = atob(padded);
+    const payload = JSON.parse(jsonStr) as { role?: unknown };
+    return typeof payload.role === "string" ? payload.role : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [selectedPiscinero, setSelectedPiscinero] = useState<Piscinero | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>("expedientes");
 
   const resetAll = useCallback(() => {
     setSelectedPiscinero(null);
+    setViewMode("expedientes");
   }, []);
 
   const { token, statusMessage, setStatusMessage, logout } = useAuth({
@@ -41,6 +61,14 @@ export default function App() {
     loadPiscineros,
     resetPiscineros,
   } = usePiscineros(token);
+
+  const isStaff = Boolean(token) && getRoleFromJwt(token) === "staff";
+
+  useEffect(() => {
+    if (!isStaff) {
+      setViewMode("expedientes");
+    }
+  }, [isStaff]);
 
   const handleFetchPiscineros = useCallback(async () => {
     setSelectedPiscinero(null);
@@ -59,6 +87,7 @@ export default function App() {
   async function handleLogout() {
     resetPiscineros();
     setSelectedPiscinero(null);
+    setViewMode("expedientes");
     await logout();
   }
 
@@ -72,22 +101,43 @@ export default function App() {
     return aConnected - bConnected;
   });
 
+  const showingStaff = isStaff && viewMode === "staff";
+
   return (
-    <main className="molespov-shell">
+    <main className={`molespov-shell ${showingStaff ? "is-staff-mode" : ""}`}>
       <header className="molespov-header">
         <div className="molespov-top-bar">
           <span className="molespov-status-badge">
             <span className="molespov-status-dot" aria-hidden="true" />
-            Archivo activo
+            Archivo activo{isStaff ? " · Staff" : ""}
           </span>
 
-          <button
-            type="button"
-            className="molespov-btn molespov-btn-ghost"
-            onClick={handleLogout}
-          >
-            Logout
-          </button>
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            {isStaff && (
+              <button
+                type="button"
+                className={
+                  showingStaff
+                    ? "molespov-btn molespov-btn-primary"
+                    : "molespov-btn molespov-btn-secondary"
+                }
+                onClick={() => {
+                  setSelectedPiscinero(null);
+                  setViewMode(showingStaff ? "expedientes" : "staff");
+                }}
+              >
+                {showingStaff ? "Ver expedientes" : "Panel Staff"}
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="molespov-btn molespov-btn-ghost"
+              onClick={handleLogout}
+            >
+              Logout
+            </button>
+          </div>
         </div>
 
         <div className="molespov-hero">
@@ -108,7 +158,10 @@ export default function App() {
             <button
               type="button"
               className="molespov-btn molespov-btn-primary"
-              onClick={handleFetchPiscineros}
+              onClick={() => {
+                setViewMode("expedientes");
+                void handleFetchPiscineros();
+              }}
               disabled={loadingPiscineros}
             >
               {loadingPiscineros ? "Rastreando..." : "Recargar piscineros"}
@@ -117,11 +170,18 @@ export default function App() {
         </div>
       </header>
 
-      {selectedPiscinero ? (
+      {showingStaff ? (
+        <StaffPanel
+          token={token}
+          piscineros={piscineros}
+          onStatusChange={setStatusMessage}
+        />
+      ) : selectedPiscinero ? (
         <PiscineroDetail
           piscineroId={selectedPiscinero.id}
           initialPiscinero={selectedPiscinero}
           token={token}
+          isViewerStaff={isStaff}
           onBack={() => setSelectedPiscinero(null)}
           onStatusChange={setStatusMessage}
         />

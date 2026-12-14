@@ -333,3 +333,54 @@
     gap: 0.75rem;
   }
 }
+/* Modo Staff: sustituye tonos azules/celestes por amarillo/ámbar */
+.molespov-shell.is-staff-mode .molespov-status-badge {
+  border-color: rgba(250, 204, 21, 0.45);
+  background: rgba(234, 179, 8, 0.14);
+  color: #fde047;
+}
+
+.molespov-shell.is-staff-mode .molespov-status-dot {
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.75);
+}
+
+.molespov-shell.is-staff-mode .molespov-kicker {
+  color: #facc15;
+}
+
+.molespov-shell.is-staff-mode .molespov-badge-wrap {
+  border-color: rgba(250, 204, 21, 0.45);
+  box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.12);
+}
+
+.molespov-shell.is-staff-mode .molespov-panel,
+.molespov-shell.is-staff-mode .staff-card {
+  border-color: rgba(250, 204, 21, 0.28);
+  background: linear-gradient(180deg, rgba(42, 35, 12, 0.88) 0%, rgba(26, 22, 10, 0.95) 100%);
+}
+
+.molespov-shell.is-staff-mode .molespov-count-pill {
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.16);
+  border-color: rgba(250, 204, 21, 0.35);
+}
+
+.molespov-shell.is-staff-mode .molespov-btn-primary {
+  background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+  color: #1c1917;
+  border-color: rgba(253, 224, 71, 0.55);
+}
+
+.molespov-shell.is-staff-mode .molespov-btn-secondary {
+  border-color: rgba(250, 204, 21, 0.32);
+  color: #fef08a;
+  background: rgba(234, 179, 8, 0.1);
+}
+
+.molespov-shell.is-staff-mode .staff-input:focus,
+.molespov-shell.is-staff-mode .molespov-search-input:focus {
+  outline: none;
+  border-color: #facc15;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.22);
+}

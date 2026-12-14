@@ -1,10 +1,12 @@
 import { Router, type Request, type Response } from "express";
+import { prisma } from "../prisma.js";
 import { requireAuth, type AuthenticatedRequest } from "../auth/requireAuth.js";
 import {
   buildFortyTwoLoginUrl,
   handleFortyTwoCallback,
   HttpServiceError,
   registerBabelUserByStaff,
+  listBabelUsers
 } from "./login.service.js";
 
 export const loginRouter = Router();
@@ -28,6 +30,38 @@ loginRouter.get("/api/me", requireAuth, (req: AuthenticatedRequest, res: Respons
     user: req.authUser,
   });
 });
+loginRouter.get(
+  "/staff/babel/users",
+  requireAuth,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const authUser = req.authUser;
+    if (!authUser) {
+      res.status(401).json({ error: "No autorizado" });
+      return;
+    }
+
+    const dbUser = await prisma.user.findUnique({
+      where: { id: Number(authUser.userId) },
+      select: { id: true, staff: true },
+    });
+
+    const isStaff = Boolean(dbUser?.staff) || authUser.role === "staff";
+    if (!isStaff) {
+      res.status(403).json({ error: "Acceso restringido a staff" });
+      return;
+    }
+
+    try {
+      const users = await listBabelUsers();
+      res.status(200).json({ data: users });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Error al obtener peces de Babel";
+      res.status(500).json({ error: message });
+    }
+  }
+);
+
 
 loginRouter.get("/auth/42/login", (_req: Request, res: Response) => {
   try {

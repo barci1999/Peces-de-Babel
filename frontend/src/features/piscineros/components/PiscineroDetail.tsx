@@ -8,6 +8,7 @@ interface PiscineroDetailProps {
   piscineroId: number;
   initialPiscinero: Piscinero | null;
   token: string;
+  isViewerStaff?: boolean;
   onBack: () => void;
   onStatusChange?: (msg: string) => void;
 }
@@ -29,10 +30,10 @@ interface ObservationAuthor {
 interface ObservationItem {
   id: number;
   content: string;
-  createdAt: string;
-  authorId: number;
-  piscineUserId: number;
-  author: ObservationAuthor;
+  createdAt?: string;
+  authorId?: number;
+  piscineUserId?: number;
+  author?: ObservationAuthor;
 }
 
 const CLUSTER_ROWS: Record<number, number> = {
@@ -101,7 +102,8 @@ function getMarkStatus(mark: number | null): "passed" | "failed" | "neutral" {
   return mark >= 50 ? "passed" : "failed";
 }
 
-function formatObservationDate(rawDate: string): string {
+function formatObservationDate(rawDate?: string): string {
+  if (!rawDate) return "";
   const parsed = new Date(rawDate);
   if (Number.isNaN(parsed.getTime())) return rawDate;
   return parsed.toLocaleString("es-ES", {
@@ -265,6 +267,7 @@ export function PiscineroDetail({
   piscineroId,
   initialPiscinero,
   token,
+  isViewerStaff = false,
   onBack,
   onStatusChange,
 }: PiscineroDetailProps) {
@@ -677,20 +680,30 @@ export function PiscineroDetail({
               </p>
             ) : (
               <ul className="piscinero-obs-list">
-                {observations.map((obs) => (
-                  <li key={obs.id} className="piscinero-obs-item">
-                    <div className="piscinero-obs-meta">
-                      <span className="piscinero-obs-author">@{obs.author.login}</span>
-                      {obs.author.staff && (
-                        <span className="piscinero-obs-staff-badge">STAFF</span>
+                {observations.map((obs) => {
+                  const formattedDate = formatObservationDate(obs.createdAt);
+                  const showStaffMeta =
+                    isViewerStaff && (Boolean(obs.author?.login) || Boolean(formattedDate));
+
+                  return (
+                    <li key={obs.id} className="piscinero-obs-item">
+                      {showStaffMeta && (
+                        <div className="piscinero-obs-meta">
+                          {obs.author?.login && (
+                            <span className="piscinero-obs-author">@{obs.author.login}</span>
+                          )}
+                          {obs.author?.staff && (
+                            <span className="piscinero-obs-staff-badge">STAFF</span>
+                          )}
+                          {formattedDate && (
+                            <span className="piscinero-obs-date">{formattedDate}</span>
+                          )}
+                        </div>
                       )}
-                      <span className="piscinero-obs-date">
-                        {formatObservationDate(obs.createdAt)}
-                      </span>
-                    </div>
-                    <p className="piscinero-obs-content">{obs.content}</p>
-                  </li>
-                ))}
+                      <p className="piscinero-obs-content">{obs.content}</p>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

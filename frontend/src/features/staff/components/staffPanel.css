@@ -1,0 +1,245 @@
+.staff-panel {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.staff-card {
+  border: 1px solid #d4d4d8;
+  border-radius: 10px;
+  padding: 1.25rem;
+  background: #ffffff;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.staff-card-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.15rem;
+}
+
+.staff-card-desc {
+  margin: 0 0 1rem;
+  color: #52525b;
+  font-size: 0.92rem;
+}
+
+.staff-form {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.staff-input {
+  padding: 0.5rem 0.75rem;
+  min-width: 240px;
+  flex: 1 1 220px;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  box-sizing: border-box;
+}
+
+.staff-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.staff-feedback {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #27272a;
+}
+
+/* Modo Staff: sustituye tonos azules/celestes por amarillo/ámbar */
+.molespov-shell.is-staff-mode .molespov-status-badge {
+  border-color: rgba(250, 204, 21, 0.45);
+  background: rgba(234, 179, 8, 0.14);
+  color: #fde047;
+}
+
+.molespov-shell.is-staff-mode .molespov-status-dot {
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.75);
+}
+
+.molespov-shell.is-staff-mode .molespov-kicker {
+  color: #facc15;
+}
+
+.molespov-shell.is-staff-mode .molespov-badge-wrap {
+  border-color: rgba(250, 204, 21, 0.45);
+  box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.12);
+}
+
+.molespov-shell.is-staff-mode .molespov-panel,
+.molespov-shell.is-staff-mode .staff-card {
+  border-color: rgba(250, 204, 21, 0.28);
+  background: linear-gradient(180deg, rgba(42, 35, 12, 0.88) 0%, rgba(26, 22, 10, 0.95) 100%);
+}
+
+.molespov-shell.is-staff-mode .molespov-count-pill {
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.16);
+  border-color: rgba(250, 204, 21, 0.35);
+}
+
+.molespov-shell.is-staff-mode .molespov-btn-primary {
+  background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+  color: #1c1917;
+  border-color: rgba(253, 224, 71, 0.55);
+}
+
+.molespov-shell.is-staff-mode .molespov-btn-secondary {
+  border-color: rgba(250, 204, 21, 0.32);
+  color: #fef08a;
+  background: rgba(234, 179, 8, 0.1);
+}
+
+.molespov-shell.is-staff-mode .staff-input:focus,
+.molespov-shell.is-staff-mode .molespov-search-input:focus {
+  outline: none;
+  border-color: #facc15;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.22);
+}
+
+@media (max-width: 640px) {
+  .staff-card {
+    padding: 0.9rem;
+  }
+
+  .staff-input {
+    min-width: 0;
+    width: 100%;
+  }
+}
+.staff-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.staff-date-label {
+  font-size: 0.78rem;
+  color: #52525b;
+  font-weight: 600;
+}
+
+.staff-date-input {
+  min-width: 195px;
+  flex: 0 1 auto;
+}
+
+.molespov-shell.is-staff-mode .staff-card-desc,
+.molespov-shell.is-staff-mode .staff-date-label,
+.molespov-shell.is-staff-mode .staff-feedback {
+  color: #fef3c7;
+}
+
+.molespov-shell.is-staff-mode .staff-input {
+  background: rgba(24, 20, 9, 0.85);
+  color: #fef9c3;
+  border-color: rgba(250, 204, 21, 0.35);
+}
+.staff-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.staff-babel-list-wrap {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e4e4e7;
+}
+
+.staff-babel-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+
+.staff-babel-list-title {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.staff-babel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.staff-babel-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.staff-babel-user-main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.staff-babel-login {
+  font-weight: 700;
+  color: #18181b;
+}
+
+.staff-babel-name {
+  color: #52525b;
+  font-size: 0.88rem;
+}
+
+.staff-babel-window {
+  font-size: 0.82rem;
+  color: #52525b;
+}
+
+.staff-babel-muted {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #71717a;
+}
+
+.staff-babel-error {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #b91c1c;
+}
+
+.molespov-shell.is-staff-mode .staff-babel-list-wrap {
+  border-top-color: rgba(250, 204, 21, 0.25);
+}
+
+.molespov-shell.is-staff-mode .staff-babel-item {
+  background: rgba(24, 20, 9, 0.72);
+  border-color: rgba(250, 204, 21, 0.28);
+}
+
+.molespov-shell.is-staff-mode .staff-babel-login {
+  color: #fde047;
+}
+
+.molespov-shell.is-staff-mode .staff-babel-name,
+.molespov-shell.is-staff-mode .staff-babel-window,
+.molespov-shell.is-staff-mode .staff-babel-muted {
+  color: #fef3c7;
+}

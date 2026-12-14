@@ -37,6 +37,25 @@ export function buildFortyTwoLoginUrl(): string {
 
   return authorizeUrl.toString();
 }
+export async function listBabelUsers() {
+  const users = await prisma.user.findMany({
+    where: {
+      staff: false,
+    },
+    orderBy: { login: "asc" },
+    select: {
+      id: true,
+      intraId: true,
+      login: true,
+      avatarUrl: true,
+      staff: true,
+      accessFrom: true,
+      accessUntil: true,
+    },
+  });
+
+  return users;
+}
 
 export async function handleFortyTwoCallback(code: unknown, error: unknown): Promise<string> {
   const clientId = process.env.FORTYTWO_CLIENT_ID;
